@@ -31,39 +31,42 @@ class _PagePreviewState extends State<PagePreview> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.page.path != widget.page.path ||
         oldWidget.page.index != widget.page.index ||
-        oldWidget.width != widget.width)
+        oldWidget.width != widget.width) {
       _load();
+    }
   }
 
   void _load() => _image = widget.engine.render(
-    widget.page.path,
-    widget.page.index,
-    width: widget.width,
-  );
+        widget.page.path,
+        widget.page.index,
+        width: widget.width,
+      );
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
-    future: _image,
-    builder: (context, snapshot) {
-      if (snapshot.hasError)
-        return const Center(child: Icon(Icons.broken_image_outlined));
-      if (!snapshot.hasData)
-        return const Center(
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        );
-      return RotatedBox(
-        quarterTurns: widget.page.turns,
-        child: Image.memory(
-          snapshot.data!,
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-        ),
+        future: _image,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Icon(Icons.broken_image_outlined));
+          }
+          if (!snapshot.hasData) {
+            return const Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          }
+          return RotatedBox(
+            quarterTurns: widget.page.turns,
+            child: Image.memory(
+              snapshot.data!,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+            ),
+          );
+        },
       );
-    },
-  );
 }
 
 class _EditorPage {
@@ -162,10 +165,11 @@ class _PdfEditorState extends State<PdfEditor> {
         Navigator.pop(context);
       }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Could not save: $error')));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -309,15 +313,15 @@ class _PdfEditorState extends State<PdfEditor> {
                                   onPressed: _busy
                                       ? null
                                       : () => setState(() {
-                                          p.spec = p.spec.rotate();
-                                          _changed = true;
-                                        }),
+                                            p.spec = p.spec.rotate();
+                                            _changed = true;
+                                          }),
                                   icon: const Icon(Icons.rotate_right),
                                 ),
                                 PopupMenuButton<String>(
                                   enabled: !_busy,
                                   onSelected: (v) {
-                                    if (v == 'duplicate')
+                                    if (v == 'duplicate') {
                                       setState(() {
                                         _pages.insert(
                                           i + 1,
@@ -325,6 +329,7 @@ class _PdfEditorState extends State<PdfEditor> {
                                         );
                                         _changed = true;
                                       });
+                                    }
                                     if (v == 'delete') _remove(i);
                                   },
                                   itemBuilder: (_) => const [

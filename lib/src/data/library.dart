@@ -24,18 +24,19 @@ class LocalDocument {
         created: DateTime.parse(j['created'] as String),
       );
   Map<String, Object> toJson() => {
-    'id': id,
-    'name': name,
-    'pages': pages,
-    'bytes': bytes,
-    'created': created.toIso8601String(),
-  };
+        'id': id,
+        'name': name,
+        'pages': pages,
+        'bytes': bytes,
+        'created': created.toIso8601String(),
+      };
 }
 
 String safePdfName(String name) {
   var clean = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_').trim();
-  if (clean.toLowerCase().endsWith('.pdf'))
+  if (clean.toLowerCase().endsWith('.pdf')) {
     clean = clean.substring(0, clean.length - 4);
+  }
   clean = clean.replaceAll(RegExp(r'^\.+|[. ]+$'), '');
   if (clean.isEmpty) clean = 'Document';
   if (clean.length > 100) clean = clean.substring(0, 100);
@@ -45,8 +46,8 @@ String safePdfName(String name) {
 String formatBytes(int bytes) => bytes >= 1024 * 1024
     ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
     : bytes >= 1024
-    ? '${(bytes / 1024).toStringAsFixed(0)} KB'
-    : '$bytes B';
+        ? '${(bytes / 1024).toStringAsFixed(0)} KB'
+        : '$bytes B';
 
 class LocalLibrary {
   LocalLibrary({Directory? root}) : _providedRoot = root;
@@ -55,8 +56,7 @@ class LocalLibrary {
   int _sequence = 0;
   Future<Directory> get directory async {
     if (_root != null) return _root!;
-    _root =
-        _providedRoot ??
+    _root = _providedRoot ??
         Directory(
           '${(await getApplicationDocumentsDirectory()).path}/your_pdf',
         );
@@ -102,8 +102,9 @@ class LocalLibrary {
     final path = '${folder.path}/$filename';
     try {
       final pages = await write(path);
-      if (pages < 1 || !await File(path).exists())
+      if (pages < 1 || !await File(path).exists()) {
         throw StateError('No valid pages were created.');
+      }
       final doc = LocalDocument(
         id: id,
         name: filename,

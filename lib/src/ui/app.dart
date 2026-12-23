@@ -19,18 +19,18 @@ class _YourPdfAppState extends State<YourPdfApp> {
   ThemeMode _mode = ThemeMode.system;
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Your PDF',
-    debugShowCheckedModeBanner: false,
-    theme: yourTheme(Brightness.light),
-    darkTheme: yourTheme(Brightness.dark),
-    themeMode: _mode,
-    home: Workspace(
-      engine: widget.engine,
-      library: widget.library,
-      themeMode: _mode,
-      changeTheme: (mode) => setState(() => _mode = mode),
-    ),
-  );
+        title: 'Your PDF',
+        debugShowCheckedModeBanner: false,
+        theme: yourTheme(Brightness.light),
+        darkTheme: yourTheme(Brightness.dark),
+        themeMode: _mode,
+        home: Workspace(
+          engine: widget.engine,
+          library: widget.library,
+          themeMode: _mode,
+          changeTheme: (mode) => setState(() => _mode = mode),
+        ),
+      );
 }
 
 enum PdfTool {
@@ -110,22 +110,25 @@ class _WorkspaceState extends State<Workspace> {
   Future<void> _refresh() async {
     try {
       final docs = await widget.library.load();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _docs = docs;
           _loadError = null;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _loadError = 'Could not load your local library.');
+      }
     }
   }
 
   void _notice(String message) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<T?> _run<T>(Future<T> Function() task) async {
@@ -159,7 +162,7 @@ class _WorkspaceState extends State<Workspace> {
         return _engine.pageCount(output);
       });
   Future<void> _importNew() async {
-    final doc = await _run(() async {
+    final doc = await _run<LocalDocument?>(() async {
       final files = await _pick();
       if (files.isEmpty) return null;
       final doc = await _import(files.first);
@@ -205,7 +208,7 @@ class _WorkspaceState extends State<Workspace> {
     );
     if (result is LocalDocument) return result;
     if (result != 'browse') return null;
-    return _run(() async {
+    return _run<LocalDocument?>(() async {
       final files = await _pick();
       if (files.isEmpty) return null;
       final doc = await _import(files.first);
@@ -282,8 +285,9 @@ class _WorkspaceState extends State<Workspace> {
           }
           return result;
         });
-        if (pages != null)
+        if (pages != null) {
           await _edit(pages, 'Merged PDF', saveLabel: 'Merge & save');
+        }
       }
       return;
     }
@@ -366,7 +370,10 @@ class _WorkspaceState extends State<Workspace> {
       ),
     );
     if (!mounted) return;
-    if (action == 'edit') await _open(doc, organize: true);
+    if (action == 'edit') {
+      await _open(doc, organize: true);
+      return;
+    }
     if (action == 'share') {
       final box = context.findRenderObject() as RenderBox?;
       final origin = box != null && box.hasSize
@@ -377,6 +384,7 @@ class _WorkspaceState extends State<Workspace> {
       } catch (e) {
         _notice('Could not share: $e');
       }
+      return;
     }
     if (action == 'delete') {
       final confirm = await showDialog<bool>(
@@ -398,11 +406,12 @@ class _WorkspaceState extends State<Workspace> {
           ],
         ),
       );
-      if (confirm == true)
+      if (confirm == true) {
         await _run(() async {
           await widget.library.remove(doc);
           await _refresh();
         });
+      }
     }
   }
 
@@ -509,85 +518,86 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Widget _home() => ListView(
-    padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
-    children: [
-      Text(
-        'Make space for\nbetter work.',
-        style: Theme.of(context).textTheme.headlineLarge,
-      ),
-      const SizedBox(height: 9),
-      Text(
-        'Your documents. Your rules.',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      const SizedBox(height: 25),
-      _ImportCard(onTap: _importNew),
-      const SizedBox(height: 27),
-      Row(
-        children: [
-          Text('Quick tools', style: Theme.of(context).textTheme.headlineSmall),
-          const Spacer(),
-          TextButton(
-            onPressed: () => setState(() => _tab = 1),
-            child: const Text('All tools'),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      _toolGrid(PdfTool.values.take(4).toList()),
-      const SizedBox(height: 25),
-      Row(
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
         children: [
           Text(
-            'Recent files',
-            style: Theme.of(context).textTheme.headlineSmall,
+            'Make space for\nbetter work.',
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
-          const Spacer(),
-          TextButton(
-            onPressed: () => setState(() => _tab = 2),
-            child: const Text('See all'),
+          const SizedBox(height: 9),
+          Text(
+            'Your documents. Your rules.',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
+          const SizedBox(height: 25),
+          _ImportCard(onTap: _importNew),
+          const SizedBox(height: 27),
+          Row(
+            children: [
+              Text('Quick tools',
+                  style: Theme.of(context).textTheme.headlineSmall),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(() => _tab = 1),
+                child: const Text('All tools'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _toolGrid(PdfTool.values.take(4).toList()),
+          const SizedBox(height: 25),
+          Row(
+            children: [
+              Text(
+                'Recent files',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(() => _tab = 2),
+                child: const Text('See all'),
+              ),
+            ],
+          ),
+          if (_loadError != null) Text(_loadError!),
+          if (_docs.isEmpty)
+            _empty()
+          else
+            for (final doc in _docs.take(3)) _docTile(doc),
         ],
-      ),
-      if (_loadError != null) Text(_loadError!),
-      if (_docs.isEmpty)
-        _empty()
-      else
-        for (final doc in _docs.take(3)) _docTile(doc),
-    ],
-  );
+      );
 
   Widget _toolScreen() => ListView(
-    padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
-    children: [
-      Text('Tools', style: Theme.of(context).textTheme.headlineLarge),
-      const SizedBox(height: 8),
-      const Text('Everything you need, nothing you don’t.'),
-      const SizedBox(height: 25),
-      _toolGrid(PdfTool.values),
-    ],
-  );
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
+        children: [
+          Text('Tools', style: Theme.of(context).textTheme.headlineLarge),
+          const SizedBox(height: 8),
+          const Text('Everything you need, nothing you don’t.'),
+          const SizedBox(height: 25),
+          _toolGrid(PdfTool.values),
+        ],
+      );
 
   Widget _toolGrid(List<PdfTool> tools) => LayoutBuilder(
-    builder: (context, constraints) {
-      final cols = constraints.maxWidth >= 680 ? 3 : 2;
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: tools.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          mainAxisExtent: 138,
-        ),
-        itemBuilder: (context, i) {
-          final item = tools[i];
-          return _ToolCard(tool: item, onTap: () => _tool(item));
+        builder: (context, constraints) {
+          final cols = constraints.maxWidth >= 680 ? 3 : 2;
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: tools.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: 138,
+            ),
+            itemBuilder: (context, i) {
+              final item = tools[i];
+              return _ToolCard(tool: item, onTap: () => _tool(item));
+            },
+          );
         },
       );
-    },
-  );
 
   Widget _library() {
     final docs = _docs
@@ -629,110 +639,112 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Widget _docTile(LocalDocument doc) => Card(
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 9),
-    child: ListTile(
-      onTap: () => _open(doc),
-      contentPadding: const EdgeInsets.symmetric(vertical: 7, horizontal: 12),
-      leading: SizedBox(
-        width: 45,
-        height: 56,
-        child: PagePreview(
-          engine: _engine,
-          page: PageSpec(doc.path, 0),
-          width: 120,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 9),
+        child: ListTile(
+          onTap: () => _open(doc),
+          contentPadding:
+              const EdgeInsets.symmetric(vertical: 7, horizontal: 12),
+          leading: SizedBox(
+            width: 45,
+            height: 56,
+            child: PagePreview(
+              engine: _engine,
+              page: PageSpec(doc.path, 0),
+              width: 120,
+            ),
+          ),
+          title: Text(
+            doc.name,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          subtitle: Text(
+            '${doc.pages} ${doc.pages == 1 ? "page" : "pages"} · ${formatBytes(doc.bytes)}',
+          ),
+          trailing: IconButton(
+            tooltip: 'File options',
+            onPressed: () => _docMenu(doc),
+            icon: const Icon(Icons.more_horiz_rounded),
+          ),
         ),
-      ),
-      title: Text(
-        doc.name,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      subtitle: Text(
-        '${doc.pages} ${doc.pages == 1 ? "page" : "pages"} · ${formatBytes(doc.bytes)}',
-      ),
-      trailing: IconButton(
-        tooltip: 'File options',
-        onPressed: () => _docMenu(doc),
-        icon: const Icon(Icons.more_horiz_rounded),
-      ),
-    ),
-  );
+      );
 
   Widget _empty({bool search = false}) => Container(
-    padding: const EdgeInsets.all(28),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      children: [
-        Icon(
-          search ? Icons.search_off_outlined : Icons.folder_open_outlined,
-          size: 34,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(22),
         ),
-        const SizedBox(height: 12),
-        Text(
-          search ? 'No matching files' : 'A fresh start',
-          style: Theme.of(context).textTheme.titleMedium,
+        child: Column(
+          children: [
+            Icon(
+              search ? Icons.search_off_outlined : Icons.folder_open_outlined,
+              size: 34,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              search ? 'No matching files' : 'A fresh start',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              search
+                  ? 'Try a different search.'
+                  : 'Import a PDF and it will appear here.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (!search)
+              TextButton(
+                  onPressed: _importNew, child: const Text('Import PDF')),
+          ],
         ),
-        const SizedBox(height: 5),
-        Text(
-          search
-              ? 'Try a different search.'
-              : 'Import a PDF and it will appear here.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        if (!search)
-          TextButton(onPressed: _importNew, child: const Text('Import PDF')),
-      ],
-    ),
-  );
+      );
 
   Widget _settings() => ListView(
-    padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
-    children: [
-      Text('Settings', style: Theme.of(context).textTheme.headlineLarge),
-      const SizedBox(height: 25),
-      Text('Appearance', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 10),
-      SegmentedButton<ThemeMode>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: ThemeMode.system, label: Text('System')),
-          ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-          ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+        padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
+        children: [
+          Text('Settings', style: Theme.of(context).textTheme.headlineLarge),
+          const SizedBox(height: 25),
+          Text('Appearance', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          SegmentedButton<ThemeMode>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: ThemeMode.system, label: Text('System')),
+              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+            ],
+            selected: {widget.themeMode},
+            onSelectionChanged: (v) => widget.changeTheme(v.first),
+          ),
+          const SizedBox(height: 25),
+          Card(
+            elevation: 0,
+            child: ListTile(
+              leading: Icon(
+                Icons.lock_outline,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              title: const Text('Private by design'),
+              subtitle: const Text(
+                'PDFs are processed on your device. No account or upload required.',
+              ),
+            ),
+          ),
+          Card(
+            elevation: 0,
+            child: const ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text('Your PDF'),
+              subtitle: Text('Version 0.1.0 · Mobile MVP'),
+            ),
+          ),
         ],
-        selected: {widget.themeMode},
-        onSelectionChanged: (v) => widget.changeTheme(v.first),
-      ),
-      const SizedBox(height: 25),
-      Card(
-        elevation: 0,
-        child: ListTile(
-          leading: Icon(
-            Icons.lock_outline,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          title: const Text('Private by design'),
-          subtitle: const Text(
-            'PDFs are processed on your device. No account or upload required.',
-          ),
-        ),
-      ),
-      Card(
-        elevation: 0,
-        child: const ListTile(
-          leading: Icon(Icons.info_outline),
-          title: Text('Your PDF'),
-          subtitle: Text('Version 0.1.0 · Mobile MVP'),
-        ),
-      ),
-    ],
-  );
+      );
 }
 
 class _ImportCard extends StatelessWidget {
@@ -740,141 +752,141 @@ class _ImportCard extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Open a PDF',
-    child: Material(
-      color: const Color(0xFF252134),
-      borderRadius: BorderRadius.circular(26),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(26),
-        child: Padding(
-          padding: const EdgeInsets.all(23),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.add_circle_outline,
-                      color: Color(0xFFC7BAFF),
-                      size: 29,
-                    ),
-                    const SizedBox(height: 15),
-                    const Text(
-                      'Open a PDF',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -.7,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Choose from your device',
-                      style: TextStyle(color: Color(0xFFCFC8DF)),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC7BAFF),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Get started',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF252134),
-                            ),
+        button: true,
+        label: 'Open a PDF',
+        child: Material(
+          color: const Color(0xFF252134),
+          borderRadius: BorderRadius.circular(26),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(26),
+            child: Padding(
+              padding: const EdgeInsets.all(23),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.add_circle_outline,
+                          color: Color(0xFFC7BAFF),
+                          size: 29,
+                        ),
+                        const SizedBox(height: 15),
+                        const Text(
+                          'Open a PDF',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -.7,
                           ),
-                          SizedBox(width: 5),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: Color(0xFF252134),
-                            size: 18,
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Choose from your device',
+                          style: TextStyle(color: Color(0xFFCFC8DF)),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 15,
+                            vertical: 9,
                           ),
-                        ],
-                      ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFC7BAFF),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Get started',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF252134),
+                                ),
+                              ),
+                              SizedBox(width: 5),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: Color(0xFF252134),
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  const _PaperArt(),
+                ],
               ),
-              const SizedBox(width: 8),
-              const _PaperArt(),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _PaperArt extends StatelessWidget {
   const _PaperArt();
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 96,
-    height: 120,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Transform.rotate(
-          angle: -.13,
-          child: Container(
-            width: 73,
-            height: 99,
-            decoration: BoxDecoration(
-              color: const Color(0xFF8A77D4),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-        Transform.rotate(
-          angle: .13,
-          child: Container(
-            width: 75,
-            height: 100,
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8F6F0),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.picture_as_pdf_rounded,
-                  color: Color(0xFF6C59C4),
-                  size: 26,
+        width: 96,
+        height: 120,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.rotate(
+              angle: -.13,
+              child: Container(
+                width: 73,
+                height: 99,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8A77D4),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(height: 11),
-                for (final width in [42.0, 32.0, 40.0]) ...[
-                  Container(
-                    width: width,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDAD5E5),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                ],
-              ],
+              ),
             ),
-          ),
+            Transform.rotate(
+              angle: .13,
+              child: Container(
+                width: 75,
+                height: 100,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8F6F0),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.picture_as_pdf_rounded,
+                      color: Color(0xFF6C59C4),
+                      size: 26,
+                    ),
+                    const SizedBox(height: 11),
+                    for (final width in [42.0, 32.0, 40.0]) ...[
+                      Container(
+                        width: width,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDAD5E5),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }
 
 class _ToolCard extends StatelessWidget {
@@ -950,16 +962,14 @@ class _ExtractDialogState extends State<_ExtractDialog> {
     try {
       final result = <int>{};
       for (final part in _range.text.split(',')) {
-        final bounds = part
-            .trim()
-            .split('-')
-            .map((v) => int.parse(v.trim()))
-            .toList();
+        final bounds =
+            part.trim().split('-').map((v) => int.parse(v.trim())).toList();
         if (bounds.length > 2 ||
             bounds.first < 1 ||
             bounds.last > widget.total ||
-            bounds.first > bounds.last)
+            bounds.first > bounds.last) {
           throw const FormatException();
+        }
         for (var i = bounds.first; i <= bounds.last; i++) {
           result.add(i - 1);
         }
@@ -973,25 +983,25 @@ class _ExtractDialogState extends State<_ExtractDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Extract pages'),
-    content: TextField(
-      controller: _range,
-      autofocus: true,
-      decoration: InputDecoration(
-        labelText: 'Pages (1–${widget.total})',
-        hintText: '1, 3-5',
-        errorText: _error,
-      ),
-      keyboardType: TextInputType.text,
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(onPressed: _submit, child: const Text('Continue')),
-    ],
-  );
+        title: const Text('Extract pages'),
+        content: TextField(
+          controller: _range,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'Pages (1–${widget.total})',
+            hintText: '1, 3-5',
+            errorText: _error,
+          ),
+          keyboardType: TextInputType.text,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(onPressed: _submit, child: const Text('Continue')),
+        ],
+      );
 }
 
 class _RasterDialog extends StatefulWidget {
@@ -1005,43 +1015,43 @@ class _RasterDialogState extends State<_RasterDialog> {
   int _preset = 1;
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.a4 ? 'Create an A4 copy' : 'Compress a copy'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'This converts pages to images. Text selection, links and form fields will be lost. Your original stays unchanged.',
+        title: Text(widget.a4 ? 'Create an A4 copy' : 'Compress a copy'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This converts pages to images. Text selection, links and form fields will be lost. Your original stays unchanged.',
+            ),
+            const SizedBox(height: 12),
+            for (final e in [
+              'Smallest file',
+              'Balanced',
+              'Higher quality',
+            ].asMap().entries)
+              RadioListTile<int>(
+                contentPadding: EdgeInsets.zero,
+                value: e.key,
+                groupValue: _preset,
+                title: Text(e.value),
+                onChanged: (v) => setState(() => _preset = v!),
+              ),
+            if (!widget.a4)
+              const Text(
+                'Final size depends on the PDF.',
+                style: TextStyle(fontSize: 12),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
-        for (final e in [
-          'Smallest file',
-          'Balanced',
-          'Higher quality',
-        ].asMap().entries)
-          RadioListTile<int>(
-            contentPadding: EdgeInsets.zero,
-            value: e.key,
-            groupValue: _preset,
-            title: Text(e.value),
-            onChanged: (v) => setState(() => _preset = v!),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
           ),
-        if (!widget.a4)
-          const Text(
-            'Final size depends on the PDF.',
-            style: TextStyle(fontSize: 12),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _preset),
+            child: const Text('Create copy'),
           ),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _preset),
-        child: const Text('Create copy'),
-      ),
-    ],
-  );
+        ],
+      );
 }

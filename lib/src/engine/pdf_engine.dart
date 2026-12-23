@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 
 /// A source page and clockwise rotation relative to the original page.
@@ -9,10 +8,10 @@ class PageSpec {
   final int turns;
   PageSpec rotate() => PageSpec(path, index, turns: (turns + 1) % 4);
   Map<String, Object> toJson() => {
-    'path': path,
-    'index': index,
-    'turns': turns,
-  };
+        'path': path,
+        'index': index,
+        'turns': turns,
+      };
 }
 
 abstract interface class PdfEngine {
