@@ -1,0 +1,78 @@
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
+
+/// A source page and clockwise rotation relative to the original page.
+class PageSpec {
+  const PageSpec(this.path, this.index, {this.turns = 0});
+  final String path;
+  final int index;
+  final int turns;
+  PageSpec rotate() => PageSpec(path, index, turns: (turns + 1) % 4);
+  Map<String, Object> toJson() => {
+    'path': path,
+    'index': index,
+    'turns': turns,
+  };
+}
+
+abstract interface class PdfEngine {
+  Future<int> pageCount(String path);
+  Future<Uint8List> render(String path, int index, {int width = 1000});
+  Future<void> assemble(List<PageSpec> pages, String output);
+  Future<void> imagesToPdf(List<String> images, String output);
+  Future<void> rasterize(
+    String input,
+    String output, {
+    required int width,
+    required int quality,
+    bool a4 = false,
+  });
+}
+
+class NativePdfEngine implements PdfEngine {
+  static const _channel = MethodChannel('app.yourpdf/engine');
+  @override
+  Future<int> pageCount(String path) async =>
+      (await _channel.invokeMethod<int>('pageCount', {'path': path}))!;
+  @override
+  Future<Uint8List> render(String path, int index, {int width = 1000}) async =>
+      (await _channel.invokeMethod<Uint8List>('render', {
+        'path': path,
+        'index': index,
+        'width': width,
+      }))!;
+  @override
+  Future<void> assemble(List<PageSpec> pages, String output) async {
+    if (pages.isEmpty) throw ArgumentError('Choose at least one page.');
+    await _channel.invokeMethod<void>('assemble', {
+      'pages': pages.map((p) => p.toJson()).toList(),
+      'output': output,
+    });
+  }
+
+  @override
+  Future<void> imagesToPdf(List<String> images, String output) async {
+    if (images.isEmpty) throw ArgumentError('Choose at least one image.');
+    await _channel.invokeMethod<void>('imagesToPdf', {
+      'images': images,
+      'output': output,
+    });
+  }
+
+  @override
+  Future<void> rasterize(
+    String input,
+    String output, {
+    required int width,
+    required int quality,
+    bool a4 = false,
+  }) async {
+    await _channel.invokeMethod<void>('rasterize', {
+      'path': input,
+      'output': output,
+      'width': width,
+      'quality': quality,
+      'a4': a4,
+    });
+  }
+}
