@@ -90,6 +90,27 @@ class LocalLibrary {
     await temporary.rename('${root.path}/index.json');
   }
 
+  Future<String?> readSetting(String key) async {
+    final root = await directory;
+    final file = File('${root.path}/settings.json');
+    if (!await file.exists()) return null;
+    final settings = jsonDecode(await file.readAsString());
+    if (settings is! Map<String, dynamic>) return null;
+    return settings[key] as String?;
+  }
+
+  Future<void> writeSetting(String key, String value) async {
+    final root = await directory;
+    final file = File('${root.path}/settings.json');
+    final settings = await file.exists()
+        ? jsonDecode(await file.readAsString()) as Map<String, dynamic>
+        : <String, dynamic>{};
+    settings[key] = value;
+    final temporary = File('${root.path}/settings.tmp');
+    await temporary.writeAsString(jsonEncode(settings), flush: true);
+    await temporary.rename(file.path);
+  }
+
   Future<LocalDocument> create(
     String name,
     Future<int> Function(String path) write,
