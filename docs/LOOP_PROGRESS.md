@@ -29,3 +29,9 @@
 **Checks:** CI run pending.
 
 **Remaining risks:** If the test device boots but the native test fails, investigate the emitted native-test stage marker before changing engine code.
+
+**Fifth diagnosis (CI run 19):** The API 34 `google_atd` emulator did not fail inside the test. Its process exited before boot because AVD creation needed 7372.80 MB for userdata while the runner had 3196.49 MB free. The existing cleanup only removed dotnet, Boost, and CodeQL.
+
+**Fifth change:** Expand the pre-emulator cleanup to remove unused hosted runner payloads (`/opt/ghc`, Chromium, and PowerShell), while preserving the Android SDK/NDK required by the app build. This should leave enough space for emulator userdata without hiding emulator failures.
+
+**Checks:** CI run pending; A remains blocked until Android integration succeeds.
