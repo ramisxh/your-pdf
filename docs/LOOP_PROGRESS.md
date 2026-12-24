@@ -22,4 +22,10 @@
 
 **Checks:** New CI run pending.
 
-**Remaining risks:** If a dependency still uses legacy support libraries, the build will identify it and Jetifier must be retained with a suitably sized/isolated build configuration.
+**Third result (CI run 18):** With Jetifier disabled, Flutter analysis, all unit/widget tests, and the Android APK build pass. The full API 35 Google APIs emulator still does not become usable in the runner.
+
+**Fourth change:** Move the integration test to the Android Test Device image (API 34, x86_64, `google_atd`) with the existing reduced RAM settings.
+
+**Checks:** CI run pending.
+
+**Remaining risks:** If the test device boots but the native test fails, investigate the emitted native-test stage marker before changing engine code.

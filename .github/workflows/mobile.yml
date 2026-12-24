@@ -40,9 +40,9 @@ jobs:
           df -h /
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           arch: x86_64
-          target: google_apis
+          target: google_atd
           ram-size: 2048M
           heap-size: 512M
           script: flutter test integration_test/pdf_engine_test.dart -d emulator-5554
