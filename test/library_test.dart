@@ -55,4 +55,13 @@ void main() {
       expect(await root.list().toList(), isEmpty);
     },
   );
+  test('settings persist independently from the PDF index', () async {
+    final root = await Directory.systemTemp.createTemp('yourpdf-settings');
+    addTearDown(() => root.delete(recursive: true));
+    final library = LocalLibrary(root: root);
+    expect(await library.readSetting('themeMode'), isNull);
+    await library.writeSetting('themeMode', 'dark');
+    expect(await library.readSetting('themeMode'), 'dark');
+    expect(await library.load(), isEmpty);
+  });
 }
