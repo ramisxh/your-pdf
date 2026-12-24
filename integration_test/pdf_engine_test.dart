@@ -35,24 +35,31 @@ void main() {
   final engine = NativePdfEngine();
   testWidgets('native PDF round trip: image conversion, render, merge, reorder, duplicate, rotate, extract, rasterize and A4', (tester) async {
     await tester.runAsync(() async {
+    print('native-test: async lane started');
     final dir = await Directory.systemTemp.createTemp('yourpdf-native');
     addTearDown(() => dir.delete(recursive: true));
+    print('native-test: temp directory ready');
     String path(String name) => '${dir.path}/$name.pdf';
     final red = await makeImage(dir, 'red', const ui.Color(0xffff0000));
     final blue = await makeImage(dir, 'blue', const ui.Color(0xff0000ff));
     final a = path('a');
     final b = path('b');
     await engine.imagesToPdf([red, blue], a);
+    print('native-test: first PDF created');
     await engine.imagesToPdf([blue], b);
     expect(await engine.pageCount(a), 2);
     expect(await engine.pageCount(b), 1);
+    print('native-test: page counts verified');
     final first = await inspect(await engine.render(a, 0, width: 300));
+    print('native-test: first page rendered');
     expect(first.$3, greaterThan(180));
     expect(first.$4, lessThan(80));
     expect(first.$2, greaterThan(first.$1));
 
     final merged = path('merged');
+    print('native-test: starting page assembly');
     await engine.assemble([PageSpec(b, 0), PageSpec(a, 0).rotate(), PageSpec(a, 0)], merged);
+    print('native-test: page assembly complete');
     expect(await engine.pageCount(merged), 3);
     final reordered = await inspect(await engine.render(merged, 0, width: 300));
     expect(reordered.$4, greaterThan(180));
@@ -68,7 +75,9 @@ void main() {
     await engine.assemble([PageSpec(merged, 1)], extracted);
     expect(await engine.pageCount(extracted), 1);
     final compressed = path('compressed');
+    print('native-test: starting compression');
     await engine.rasterize(merged, compressed, width: 250, quality: 45);
+    print('native-test: compression complete');
     expect(await engine.pageCount(compressed), 3);
     expect(await File(compressed).length(), greaterThan(0));
     final compressedPage = await inspect(await engine.render(compressed, 0, width: 200));
