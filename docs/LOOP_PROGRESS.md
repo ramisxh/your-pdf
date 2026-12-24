@@ -10,4 +10,10 @@
 
 **Checks:** CI run for this change is pending. No pass is claimed yet.
 
-**Remaining risks:** The Android emulator may still be stopped by CI runner resource limits. If it fails again, inspect the new full job log and distinguish emulator startup, Gradle build, and PDF test failures.
+**Second diagnosis:** The NDK fix installed the correct NDK and the APK build passed, but the emulator step still ended with a runner shutdown while Gradle was assembling the integration-test APK. No native-test diagnostic marker appeared. The Android Gradle template allowed an 8 GB heap alongside an emulator that reserves 2.5 GB, creating a credible memory-pressure cause.
+
+**Second change:** Reduce the Gradle heap to 2 GB, metaspace to 1 GB, and code cache to 256 MB so Gradle and the emulator can coexist.
+
+**Checks:** New CI run pending.
+
+**Remaining risks:** CI may still shut down for another infrastructure or emulator reason; inspect the next full log.
