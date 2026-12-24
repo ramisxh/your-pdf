@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.32.8'
@@ -25,6 +29,17 @@ jobs:
         with:
           name: your-pdf-debug-android
           path: build/app/outputs/flutter-apk/app-debug.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: flutter test integration_test/pdf_engine_test.dart -d emulator-5554
   ios:
     runs-on: macos-15
     steps:
@@ -37,3 +52,9 @@ jobs:
       - run: if [ ! -d ios ]; then bash tool/bootstrap_platforms.sh; fi
       - run: flutter pub get
       - run: flutter build ios --simulator --debug --no-codesign
+      - name: Run native PDF tests on iOS simulator
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for k,v in reversed(list(d["devices"].items())) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          flutter test integration_test/pdf_engine_test.dart -d "$DEVICE"
