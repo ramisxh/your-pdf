@@ -16,4 +16,10 @@
 
 **Checks:** New CI run pending.
 
-**Remaining risks:** CI may still shut down for another infrastructure or emulator reason; inspect the next full log.
+**Second result (CI run 17, commit `5a13b6e`):** Lowering Gradle heap exposed a deterministic failure before emulator startup: Jetifier ran out of Java heap while transforming Flutter's x86 debug runtime. This confirms the 8 GB setting had been masking an unnecessary/expensive transform rather than proving emulator memory pressure alone.
+
+**Third change:** Disable Jetifier while retaining AndroidX. The app's Flutter plugins use AndroidX, and the bundled PDFBox Android release uses AndroidX AppCompat. Keep the 2 GB Gradle heap and rerun all checks.
+
+**Checks:** New CI run pending.
+
+**Remaining risks:** If a dependency still uses legacy support libraries, the build will identify it and Jetifier must be retained with a suitably sized/isolated build configuration.
