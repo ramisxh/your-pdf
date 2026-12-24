@@ -36,13 +36,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Free runner disk for Android emulator
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk
+          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           df -h /
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
+          ram-size: 2048M
+          heap-size: 512M
           script: flutter test integration_test/pdf_engine_test.dart -d emulator-5554
   ios:
     runs-on: macos-15
