@@ -53,5 +53,6 @@ void main() {
       Theme.of(tester.element(find.text('Private by design'))).brightness,
       Brightness.dark,
     );
+    expect(await LocalLibrary(root: root).readSetting('themeMode'), 'dark');
   });
 }
