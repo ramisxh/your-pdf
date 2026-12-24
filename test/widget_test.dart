@@ -53,6 +53,14 @@ void main() {
       Theme.of(tester.element(find.text('Private by design'))).brightness,
       Brightness.dark,
     );
-    expect(await LocalLibrary(root: root).readSetting('themeMode'), 'dark');
+    final savedTheme = await tester.runAsync(() async {
+      for (var attempt = 0; attempt < 20; attempt++) {
+        final value = await LocalLibrary(root: root).readSetting('themeMode');
+        if (value != null) return value;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      return null;
+    });
+    expect(savedTheme, 'dark');
   });
 }
