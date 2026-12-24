@@ -17,6 +17,31 @@ class YourPdfApp extends StatefulWidget {
 
 class _YourPdfAppState extends State<YourPdfApp> {
   ThemeMode _mode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreTheme();
+  }
+
+  Future<void> _restoreTheme() async {
+    try {
+      final saved = await widget.library.readSetting('themeMode');
+      final mode = ThemeMode.values.where((value) => value.name == saved);
+      if (mounted && mode.isNotEmpty) setState(() => _mode = mode.first);
+    } catch (_) {
+      // Keep the system theme if settings cannot be read.
+    }
+  }
+
+  Future<void> _changeTheme(ThemeMode mode) async {
+    setState(() => _mode = mode);
+    try {
+      await widget.library.writeSetting('themeMode', mode.name);
+    } catch (_) {
+      // The selected theme still applies for this session if saving fails.
+    }
+  }
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Your PDF',
@@ -28,7 +53,7 @@ class _YourPdfAppState extends State<YourPdfApp> {
           engine: widget.engine,
           library: widget.library,
           themeMode: _mode,
-          changeTheme: (mode) => setState(() => _mode = mode),
+          changeTheme: _changeTheme,
         ),
       );
 }
