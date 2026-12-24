@@ -34,6 +34,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final engine = NativePdfEngine();
   testWidgets('native PDF round trip: image conversion, render, merge, reorder, duplicate, rotate, extract, rasterize and A4', (tester) async {
+    await tester.runAsync(() async {
     final dir = await Directory.systemTemp.createTemp('yourpdf-native');
     addTearDown(() => dir.delete(recursive: true));
     String path(String name) => '${dir.path}/$name.pdf';
@@ -79,5 +80,6 @@ void main() {
     expect(await engine.pageCount(resized), 1);
     await expectLater(engine.pageCount(path('missing')), throwsA(isA<PlatformException>()));
     await expectLater(engine.assemble([], path('empty')), throwsArgumentError);
+    });
   });
 }
