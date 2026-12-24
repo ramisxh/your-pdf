@@ -58,6 +58,8 @@ class _YourPdfAppState extends State<YourPdfApp> {
       );
 }
 
+enum _LibrarySort { recent, name, size }
+
 enum PdfTool {
   merge(
     'Merge PDFs',
@@ -123,6 +125,7 @@ class _WorkspaceState extends State<Workspace> {
   int _tab = 0;
   bool _busy = false;
   String _query = '';
+  _LibrarySort _librarySort = _LibrarySort.recent;
   String? _loadError;
   PdfEngine get _engine => widget.engine;
 
@@ -627,7 +630,12 @@ class _WorkspaceState extends State<Workspace> {
   Widget _library() {
     final docs = _docs
         .where((doc) => doc.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
+        .toList()
+      ..sort((a, b) => switch (_librarySort) {
+            _LibrarySort.recent => b.created.compareTo(a.created),
+            _LibrarySort.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            _LibrarySort.size => b.bytes.compareTo(a.bytes),
+          });
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
       children: [
@@ -638,6 +646,17 @@ class _WorkspaceState extends State<Workspace> {
               style: Theme.of(context).textTheme.headlineLarge,
             ),
             const Spacer(),
+            PopupMenuButton<_LibrarySort>(
+              tooltip: 'Sort files',
+              initialValue: _librarySort,
+              onSelected: (value) => setState(() => _librarySort = value),
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: _LibrarySort.recent, child: Text('Recently added')),
+                PopupMenuItem(value: _LibrarySort.name, child: Text('Name A–Z')),
+                PopupMenuItem(value: _LibrarySort.size, child: Text('Largest first')),
+              ],
+              icon: const Icon(Icons.sort_rounded),
+            ),
             IconButton.filledTonal(
               onPressed: _importNew,
               icon: const Icon(Icons.add),
