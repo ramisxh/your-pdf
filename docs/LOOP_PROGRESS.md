@@ -39,3 +39,7 @@
 **Sixth result (CI run 21, commit `f7cabd8`, attempts 1–3):** The added cleanup has not been exercised. Each Android job was marked failed before a runner was assigned (`runner_id: 0`), with no steps or downloadable logs; iOS also failed before runner assignment on attempts 1–2 and remains queued on attempt 3. GitHub's public status page reports Actions operational. This is a runner provisioning/account-level blocker, not an application test failure. No claim is made that the disk fix passed.
 
 **Next check:** Trigger one new push workflow run after recording this result. If it also fails with `runner_id: 0`, collect the job URL and ask the repository owner to check GitHub Actions billing/usage limits and repository Actions policy; the available repo integration exposes no runner error details to distinguish those causes.
+
+**Seventh result (CI run 22, commit `fa1673b`):** Both jobs failed within seconds before runner assignment (`runner_id: 0`); neither has steps or logs. GitHub's public status page reported Actions operational at the time. This makes an account/repository Actions policy or billing budget restriction a plausible cause, but the available GitHub connection cannot read billing settings or a runner rejection annotation. No code or emulator change can be justified from this evidence.
+
+**Verification needed outside repository access:** Check the owner's GitHub Actions usage/budget and repository Actions policy for a block, then rerun CI. The Android emulator disk-space fix remains unverified until a runner starts.
