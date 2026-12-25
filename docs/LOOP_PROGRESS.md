@@ -35,3 +35,7 @@
 **Fifth change:** Expand the pre-emulator cleanup to remove unused hosted runner payloads (`/opt/ghc`, Chromium, and PowerShell), while preserving the Android SDK/NDK required by the app build. This should leave enough space for emulator userdata without hiding emulator failures.
 
 **Checks:** CI run pending; A remains blocked until Android integration succeeds.
+
+**Sixth result (CI run 21, commit `f7cabd8`, attempts 1–3):** The added cleanup has not been exercised. Each Android job was marked failed before a runner was assigned (`runner_id: 0`), with no steps or downloadable logs; iOS also failed before runner assignment on attempts 1–2 and remains queued on attempt 3. GitHub's public status page reports Actions operational. This is a runner provisioning/account-level blocker, not an application test failure. No claim is made that the disk fix passed.
+
+**Next check:** Trigger one new push workflow run after recording this result. If it also fails with `runner_id: 0`, collect the job URL and ask the repository owner to check GitHub Actions billing/usage limits and repository Actions policy; the available repo integration exposes no runner error details to distinguish those causes.
