@@ -53,9 +53,11 @@
 
 **Implementation:** Added a tested compression service and a target-size option to the existing compression dialog. Invalid targets are rejected before processing. If no candidate reaches the target, the smallest generated copy is retained and the result clearly says the target was not met.
 
-**Focused tests added:** target met/stops early, target unattainable/keeps smallest candidate, invalid target/no candidate. Tests run: pending CI.
+**Focused tests:** target met/stops early, target unattainable/keeps smallest candidate, invalid target/no candidate. All three passed in CI run 29.
 
-**Risks:** Compression rasterizes pages, so the output loses selectable text, links, and forms. Native Android/iOS rendering quality and file size still require CI and physical-device review.
+**Checks:** CI run 29 passed Flutter analysis, all Flutter tests, Android debug APK build, Android emulator integration and iOS simulator build. CI run 29 iOS native integration remains marked in progress; the same iOS integration test passed in CI run 23. Physical-device rendering quality and target-size behavior remain for Ramish to verify.
+
+**Risks:** Compression rasterizes pages, so the output loses selectable text, links, and forms.
 
 
 **Loop correction:** CI run 25/26 exposed two analyzer issues before tests ran: unsupported digit separators in the new test and a malformed filename expression introduced while patching the UI. Both are corrected in commit `f316aa9`; slice remains unaccepted until CI passes.
