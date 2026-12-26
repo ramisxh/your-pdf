@@ -72,7 +72,6 @@ class MainActivity : FlutterActivity() {
             "assemble" -> {
                 val pages = call.argument<List<Map<String, Any>>>("pages")!!
                 assemble(pages, call.argument<String>("output")!!)
-                null
             }
             "imagesToPdf" -> {
                 images(call.argument<List<String>>("images")!!, call.argument<String>("output")!!)
@@ -97,9 +96,10 @@ class MainActivity : FlutterActivity() {
         return bitmap
     }
 
-    private fun assemble(pages: List<Map<String, Any>>, output: String) {
+    private fun assemble(pages: List<Map<String, Any>>, output: String): Int {
         require(pages.isNotEmpty()) { "No pages selected." }
         val sources = mutableMapOf<String, PDDocument>()
+        var exportedMarks = 0
         try {
             PDDocument().use { target ->
                 for (spec in pages) {
@@ -114,10 +114,14 @@ class MainActivity : FlutterActivity() {
                     imported.cropBox = original.cropBox
                     imported.rotation = (original.rotation + (spec["turns"] as Number).toInt() * 90) % 360
                     val marks = spec["marks"] as? List<*> ?: emptyList<Any>()
-                    if (marks.isNotEmpty()) appendMarks(target, imported, marks)
+                    if (marks.isNotEmpty()) {
+                        appendMarks(target, imported, marks)
+                        exportedMarks += marks.size
+                    }
                 }
                 target.save(output)
             }
+            return exportedMarks
         } finally {
             for (source in sources.values) source.close()
         }
