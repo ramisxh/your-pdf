@@ -325,7 +325,7 @@ class _WorkspaceState extends State<Workspace> {
       var captureAnother = true;
       while (captureAnother && mounted) {
         final image = await picker.pickImage(source: ImageSource.camera);
-        if (image == null) break;
+        if (!mounted || image == null) break;
         images.add(image);
         captureAnother = await showDialog<bool>(
               context: context,
