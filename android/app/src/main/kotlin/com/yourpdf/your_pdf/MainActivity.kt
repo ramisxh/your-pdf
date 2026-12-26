@@ -10,6 +10,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -109,11 +110,63 @@ class MainActivity : FlutterActivity() {
                     imported.mediaBox = original.mediaBox
                     imported.cropBox = original.cropBox
                     imported.rotation = (original.rotation + (spec["turns"] as Number).toInt() * 90) % 360
+                    val marks = spec["marks"] as? List<*> ?: emptyList<Any>()
+                    if (marks.isNotEmpty()) appendMarks(target, imported, marks)
                 }
                 target.save(output)
             }
         } finally {
             for (source in sources.values) source.close()
+        }
+    }
+
+    private fun appendMarks(document: PDDocument, page: PDPage, marks: List<*>) {
+        val box = page.mediaBox
+        PDPageContentStream(
+            document,
+            page,
+            PDPageContentStream.AppendMode.APPEND,
+            true,
+            true
+        ).use { stream ->
+            for (rawMark in marks) {
+                val mark = rawMark as? Map<*, *> ?: continue
+                val color = (mark["color"] as? Number)?.toInt() ?: 0xff241b4b.toInt()
+                val red = (color shr 16) and 0xff
+                val green = (color shr 8) and 0xff
+                val blue = color and 0xff
+                val points = (mark["points"] as? List<*>)
+                    ?.mapNotNull { rawPoint ->
+                        val point = rawPoint as? Map<*, *> ?: return@mapNotNull null
+                        val x = (point["x"] as? Number)?.toFloat() ?: return@mapNotNull null
+                        val y = (point["y"] as? Number)?.toFloat() ?: return@mapNotNull null
+                        Pair(x * box.width, (1f - y) * box.height)
+                    } ?: emptyList()
+                when (mark["kind"] as? String) {
+                    "text" -> {
+                        val value = mark["text"] as? String ?: continue
+                        if (value.isEmpty() || points.isEmpty()) continue
+                        stream.setNonStrokingColor(red, green, blue)
+                        stream.beginText()
+                        stream.setFont(PDType1Font.HELVETICA, 14f)
+                        stream.newLineAtOffset(points.first().first, points.first().second)
+                        stream.showText(value)
+                        stream.endText()
+                    }
+                    "ink", "signature" -> {
+                        if (points.isEmpty()) continue
+                        stream.setStrokingColor(red, green, blue)
+                        stream.setLineWidth(3f)
+                        stream.moveTo(points.first().first, points.first().second)
+                        if (points.size == 1) {
+                            stream.lineTo(points.first().first + 0.1f, points.first().second + 0.1f)
+                        } else {
+                            for (point in points.drop(1)) stream.lineTo(point.first, point.second)
+                        }
+                        stream.stroke()
+                    }
+                }
+            }
         }
     }
 

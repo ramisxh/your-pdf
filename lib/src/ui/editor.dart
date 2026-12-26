@@ -368,7 +368,18 @@ class _PdfEditorState extends State<PdfEditor> {
     if (name == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await widget.onSave(_pages.map((p) => p.spec).toList(), name);
+      final pagesWithMarks = <PageSpec>[];
+      for (final page in _pages) {
+        final key = _markKey(page.spec);
+        final marks = _marks[key] ?? await widget.loadMarks(page.spec);
+        pagesWithMarks.add(PageSpec(
+          page.spec.path,
+          page.spec.index,
+          turns: page.spec.turns,
+          marks: marks,
+        ));
+      }
+      await widget.onSave(pagesWithMarks, name);
       if (mounted) {
         _changed = false;
         Navigator.pop(context);

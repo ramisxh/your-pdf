@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:your_pdf/src/data/annotations.dart';
 import 'package:your_pdf/src/engine/pdf_engine.dart';
 
 Future<String> makeImage(Directory dir, String name, ui.Color color) async {
@@ -75,6 +76,27 @@ void main() {
     final extracted = path('extracted');
     await engine.assemble([PageSpec(merged, 1)], extracted);
     expect(await engine.pageCount(extracted), 1);
+
+    final signed = path('signed');
+    debugPrint('native-test: starting annotation export');
+    await engine.assemble([
+      PageSpec(
+        b,
+        0,
+        marks: const [
+          PageMark(
+            id: 'integration-signature',
+            kind: MarkKind.signature,
+            color: 0xffe11a1a,
+            points: [MarkPoint(.42, .5), MarkPoint(.58, .5)],
+          ),
+        ],
+      ),
+    ], signed);
+    expect(await engine.pageCount(signed), 1);
+    final signedPage = await inspect(await engine.render(signed, 0, width: 300));
+    expect(signedPage.$3, greaterThan(signedPage.$4));
+    debugPrint('native-test: annotation export verified');
     final compressed = path('compressed');
     debugPrint('native-test: starting compression');
     await engine.rasterize(merged, compressed, width: 250, quality: 45);

@@ -77,6 +77,17 @@
 
 **Focused checks:** Store round-trip, edit, delete and page isolation tests passed in CI run 31; Flutter analysis and all Flutter tests passed.
 
-**Checks:** Android debug APK and emulator integration passed; iOS simulator build passed. The iOS native integration test is still running in CI run 31; CI run 29 hit Flutter's 12-minute timeout before any native-test output. The earlier full green CI run 23 passed the iOS integration test.
+**Checks:** Android debug APK and emulator integration passed; iOS simulator build passed. CI run 31 passed both Android and iOS native integration.
 
 **Known gap:** Current marks display and persist in Your PDF; they are not yet flattened into the exported PDF copy. That export integration is a separate required slice before this feature is complete.
+
+
+## B3. Export saved marks into PDF copies
+
+**Acceptance:** Text notes, ink and signatures saved in the app sidecar are also written into exported PDF copies as page content/annotations on both mobile engines. Originals remain unchanged. Native integration tests render a saved signature and verify its color in the exported copy.
+
+**Implementation:** Added mark payloads to the page assembly channel. Android appends text and vector strokes using PDFBox; iOS creates FreeText and Ink annotations with PDFKit. The Dart editor loads all page marks before export.
+
+**Focused verification:** Added a cross-platform native round-trip integration test for a visible signature. CI pending.
+
+**Known limits:** Android visible text uses PDFBox Helvetica and may not render every Unicode script; verify Hindi text handling before claiming it. Annotations remain editable in the app sidecar; PDF exports carry visible page marks.

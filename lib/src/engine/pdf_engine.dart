@@ -1,16 +1,19 @@
 import 'package:flutter/services.dart';
+import '../data/annotations.dart';
 
 /// A source page and clockwise rotation relative to the original page.
 class PageSpec {
-  const PageSpec(this.path, this.index, {this.turns = 0});
+  const PageSpec(this.path, this.index, {this.turns = 0, this.marks = const []});
   final String path;
   final int index;
   final int turns;
-  PageSpec rotate() => PageSpec(path, index, turns: (turns + 1) % 4);
+  final List<PageMark> marks;
+  PageSpec rotate() => PageSpec(path, index, turns: (turns + 1) % 4, marks: marks);
   Map<String, Object> toJson() => {
         'path': path,
         'index': index,
         'turns': turns,
+        'marks': marks.map((mark) => mark.toJson()).toList(),
       };
 }
 

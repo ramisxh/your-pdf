@@ -61,11 +61,16 @@ import PDFKit
         // A fresh source permits duplicates without mutating a previously inserted page.
         let source = try document(spec["path"] as! String)
         sourceDocs.append(source)
-        let p = try page(source, spec["index"] as! Int)
-        p.rotation = (p.rotation + (spec["turns"] as! Int) * 90) % 360
-        output.insert(p, at: output.pageCount)
+        let sourcePage = try page(source, spec["index"] as! Int)
+        sourcePage.rotation = (sourcePage.rotation + (spec["turns"] as! Int) * 90) % 360
+        for rawMark in spec["marks"] as? [[String: Any]] ?? [] {
+          addMark(rawMark, to: sourcePage)
+        }
+        output.insert(sourcePage, at: output.pageCount)
       }
-      let saved = withExtendedLifetime(sourceDocs) { output.write(to: URL(fileURLWithPath: args["output"] as! String)) }
+      let saved = withExtendedLifetime(sourceDocs) {
+        output.write(to: URL(fileURLWithPath: args["output"] as! String))
+      }
       guard saved else { throw failure("Unable to save PDF.") }
       return nil
     case "imagesToPdf":
@@ -111,6 +116,55 @@ import PDFKit
       throw failure("Operation is not supported.")
     }
   }
+  private func addMark(_ mark: [String: Any], to page: PDFPage) {
+    let media = page.bounds(for: .mediaBox)
+    let argb = (mark["color"] as? NSNumber)?.uint32Value ?? 0xff241b4b
+    let color = UIColor(
+      red: CGFloat((argb >> 16) & 0xff) / 255,
+      green: CGFloat((argb >> 8) & 0xff) / 255,
+      blue: CGFloat(argb & 0xff) / 255,
+      alpha: 1
+    )
+    let points = (mark["points"] as? [[String: Any]] ?? []).compactMap { point -> CGPoint? in
+      guard let x = (point["x"] as? NSNumber)?.doubleValue,
+            let y = (point["y"] as? NSNumber)?.doubleValue else { return nil }
+      return CGPoint(x: media.minX + CGFloat(x) * media.width,
+                     y: media.minY + (1 - CGFloat(y)) * media.height)
+    }
+
+    if mark["kind"] as? String == "text" {
+      guard let text = mark["text"] as? String, !text.isEmpty, let origin = points.first else { return }
+      let bounds = CGRect(x: origin.x, y: origin.y - 20,
+                          width: min(media.maxX - origin.x, max(150, CGFloat(text.count) * 9)),
+                          height: 26)
+      let note = PDFAnnotation(bounds: bounds, forType: .freeText, withProperties: nil)
+      note.contents = text
+      note.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+      note.fontColor = color
+      page.addAnnotation(note)
+      return
+    }
+
+    guard points.count > 1,
+          let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
+          let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() else { return }
+    let annotationBounds = CGRect(x: minX, y: minY, width: max(1, maxX - minX), height: max(1, maxY - minY))
+      .insetBy(dx: -4, dy: -4)
+    let path = UIBezierPath()
+    for (index, point) in points.enumerated() {
+      let local = CGPoint(x: point.x - annotationBounds.minX,
+                          y: point.y - annotationBounds.minY)
+      if index == 0 { path.move(to: local) } else { path.addLine(to: local) }
+    }
+    let ink = PDFAnnotation(bounds: annotationBounds, forType: .ink, withProperties: nil)
+    ink.color = color
+    let border = PDFBorder()
+    border.lineWidth = 3
+    ink.border = border
+    ink.add(path)
+    page.addAnnotation(ink)
+  }
+
   private func thumbnail(_ page: PDFPage, maxSize: Int) -> UIImage {
     let bounds = page.bounds(for: .mediaBox)
     let scale = CGFloat(max(64, min(2400, maxSize))) / max(1, max(bounds.width, bounds.height))

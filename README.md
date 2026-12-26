@@ -32,7 +32,7 @@ The bootstrap script generates standard Flutter runner projects and integrates t
 
 ## What is intentionally not included
 
-This is an early mobile MVP, not a store-ready release. No advanced existing-text editing, OCR, scanner, annotations, signature, AI features, cloud sync, login, billing, web or desktop support yet. Password-protected PDFs are not supported. Page assembly may not preserve document-level metadata, interactive forms, bookmarks, or links. Compression and A4 sizing rasterize pages, so selectable text, links and form functionality are lost in the new copy. Target-size compression reports the actual size and whether it met the requested target. Originals remain unchanged.
+This is an early mobile MVP, not a store-ready release. No advanced existing-text editing, OCR, scanner, AI features, cloud sync, login, billing, web or desktop support yet. Annotations and signatures are saved locally and included in exported copies; editing PDF annotation objects in other apps is not synchronized back to the sidecar. Password-protected PDFs are not supported. Page assembly may not preserve document-level metadata, interactive forms, bookmarks, or links. Compression and A4 sizing rasterize pages, so selectable text, links and form functionality are lost in the new copy. Target-size compression reports the actual size and whether it met the requested target. Originals remain unchanged.
 
 ## Architecture
 
