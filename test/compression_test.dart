@@ -39,7 +39,7 @@ void main() {
       engine: engine,
       input: input.path,
       output: output,
-      targetBytes: 9_000,
+      targetBytes: 9000,
     );
 
     expect(result.targetMet, isTrue);

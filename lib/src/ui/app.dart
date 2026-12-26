@@ -347,7 +347,7 @@ class _WorkspaceState extends State<Workspace> {
     if (choice == null) return;
     await _run(() async {
       final result = await widget.library.create(
-        '${doc.name.replaceFirst(RegExp(r'\.pdf, caseSensitive: false), '')} - ${a4 ? 'A4' : 'compressed'}.pdf',
+        "${doc.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')} - ${a4 ? 'A4' : 'compressed'}.pdf",
         (output) async {
           final targetBytes = choice.targetBytes;
           if (targetBytes != null) {

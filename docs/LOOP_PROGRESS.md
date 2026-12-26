@@ -56,3 +56,6 @@
 **Focused tests added:** target met/stops early, target unattainable/keeps smallest candidate, invalid target/no candidate. Tests run: pending CI.
 
 **Risks:** Compression rasterizes pages, so the output loses selectable text, links, and forms. Native Android/iOS rendering quality and file size still require CI and physical-device review.
+
+
+**Loop correction:** CI run 25/26 exposed two analyzer issues before tests ran: unsupported digit separators in the new test and a malformed filename expression introduced while patching the UI. Both are corrected in commit `<new commit>`; slice remains unaccepted until CI passes.
