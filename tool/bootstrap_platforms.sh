@@ -28,7 +28,7 @@ manifest = Path('android/app/src/main/AndroidManifest.xml')
 s = manifest.read_text().replace('android:label="your_pdf"', 'android:label="Your PDF"')
 manifest.write_text(s)
 plist = Path('ios/Runner/Info.plist')
-s = plist.read_text().replace('<string>Your Pdf</string>', '<string>Your PDF</string>').replace('<string>your_pdf</string>', '<string>Your PDF</string>')
+s = plist.read_text().replace('<string>Your Pdf</string>', '<string>Your PDF</string>').replace('<string>your_pdf</string>', '<string>Your PDF</string>')\ns = s.replace('</dict>', '<key>NSCameraUsageDescription</key><string>Capture document pages to create a PDF on your device.</string><key>NSPhotoLibraryUsageDescription</key><string>Choose photos to create a PDF or recognize their text on your device.</string></dict>')
 plist.write_text(s)
 PY
 python3 tool/brand_icons.py
