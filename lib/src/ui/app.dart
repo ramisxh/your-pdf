@@ -304,7 +304,7 @@ class _WorkspaceState extends State<Workspace> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Scan pages'),
-        content: const Text('Capture a page with the camera or choose photos already on this device.'),
+        content: const Text('Capture pages or choose photos on this device. The PDF contains page images; use Extract text to copy recognized text separately.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, ImageSource.gallery),
