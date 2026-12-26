@@ -124,7 +124,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun appendMarks(document: PDDocument, page: PDPage, marks: List<*>) {
-        Log.i("YourPDF", "appendMarks count=${marks.size} kinds=${marks.map { (it as? Map<*, *>)?.get(\"kind\") }}")
+        Log.i("YourPDF", "appendMarks count=${marks.size}")
         val box = page.mediaBox
         val scale = min(3f, 4096f / max(box.width, box.height))
         val width = max(1, (box.width * scale).roundToInt())
@@ -135,6 +135,7 @@ class MainActivity : FlutterActivity() {
             val canvas = Canvas(overlay)
             for (rawMark in marks) {
                 val mark = rawMark as? Map<*, *> ?: continue
+                Log.i("YourPDF", "mark kind=${mark["kind"]} points=${(mark["points"] as? List<*>)?.size ?: 0}")
                 val color = (mark["color"] as? Number)?.toInt() ?: 0xff241b4b.toInt()
                 val points = (mark["points"] as? List<*>)
                     ?.mapNotNull { rawPoint ->
