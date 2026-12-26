@@ -135,10 +135,11 @@ class MainActivity : FlutterActivity() {
         return bitmap
     }
 
-    private fun assemble(pages: List<Map<String, Any>>, output: String): Int {
+    private fun assemble(pages: List<Map<String, Any>>, output: String): Map<String, Int> {
         require(pages.isNotEmpty()) { "No pages selected." }
         val sources = mutableMapOf<String, PDDocument>()
         var exportedMarks = 0
+        var exportedVectors = 0
         try {
             PDDocument().use { target ->
                 for (spec in pages) {
@@ -156,11 +157,12 @@ class MainActivity : FlutterActivity() {
                     if (marks.isNotEmpty()) {
                         appendMarks(target, imported, marks)
                         exportedMarks += marks.size
+                        exportedVectors += appendVectorMarks(target, imported, marks)
                     }
                 }
                 target.save(output)
             }
-            return exportedMarks
+            return mapOf("marks" to exportedMarks, "vectors" to exportedVectors)
         } finally {
             for (source in sources.values) source.close()
         }
@@ -229,8 +231,9 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun appendVectorMarks(document: PDDocument, page: PDPage, marks: List<*>) {
+    private fun appendVectorMarks(document: PDDocument, page: PDPage, marks: List<*>): Int {
         val box = page.mediaBox
+        var strokes = 0
         PDPageContentStream(
             document,
             page,
@@ -257,8 +260,10 @@ class MainActivity : FlutterActivity() {
                     stream.lineTo(point.first * box.width, (1f - point.second) * box.height)
                 }
                 stream.stroke()
+                strokes++
             }
         }
+        return strokes
     }
 
     private fun drawImage(document: PDDocument, image: PDImageXObject, width: Float, height: Float) {
