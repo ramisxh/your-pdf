@@ -53,7 +53,7 @@ Confirm the bundle identifier, version/build number, privacy answers, icon, scre
 
 - Android annotation/signature PDF export passed CI; the iOS simulator job is still queued, so cross-platform export is not closed.
 - Scanner and on-device image OCR are implemented, but no device-recognition test has passed yet. Scan output is image-only; OCR text is not embedded as a searchable layer.
-- Viewer/thumbnail performance has not been benchmarked or optimized with a bounded cache.
+- A bounded thumbnail cache is implemented and unit-tested; before/after performance measurements on physical devices are still missing.
 - Accessibility and Hindi localization have not had a completed audit.
 - No real-device screenshots or Android/iOS signing credentials are available here.
 - No production build has been signed or uploaded. Store publication needs an explicit release decision.
