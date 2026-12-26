@@ -1,6 +1,8 @@
 import Flutter
 import UIKit
 import PDFKit
+import Vision
+import ImageIO
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -13,6 +15,39 @@ import PDFKit
     GeneratedPluginRegistrant.register(with: self)
     if let controller = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(name: "app.yourpdf/engine", binaryMessenger: controller.binaryMessenger)
+      let ocrChannel = FlutterMethodChannel(name: "app.yourpdf/ocr", binaryMessenger: controller.binaryMessenger)
+      ocrChannel.setMethodCallHandler { [weak self] call, result in
+        guard call.method == "recognizeText",
+              let args = call.arguments as? [String: Any],
+              let path = args["path"] as? String else {
+          return result(FlutterError(code: "OCR_REQUEST", message: "Invalid OCR request.", details: nil))
+        }
+        self?.worker.async {
+          do {
+            let url = URL(fileURLWithPath: path)
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+              throw self?.failure("Unable to open the selected image for text recognition.") ?? NSError(domain: "YourPDF", code: 2)
+            }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            let supported = (try? request.supportedRecognitionLanguages()) ?? []
+            let preferred = supported.filter { $0 == "en-US" || $0 == "hi-IN" }
+            if !preferred.isEmpty { request.recognitionLanguages = preferred }
+            try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+            let text = (request.results ?? [])
+              .compactMap { $0.topCandidates(1).first?.string }
+              .joined(separator: "\\n")
+            DispatchQueue.main.async { result(text) }
+          } catch {
+            DispatchQueue.main.async {
+              result(FlutterError(code: "OCR_ERROR", message: error.localizedDescription, details: nil))
+            }
+          }
+        }
+      }
+
       channel.setMethodCallHandler { [weak self] call, result in
         guard let self = self else { return result(FlutterError(code: "PDF_ERROR", message: "Engine unavailable", details: nil)) }
         self.worker.async {
