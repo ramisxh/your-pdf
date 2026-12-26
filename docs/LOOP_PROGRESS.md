@@ -134,3 +134,12 @@
 **Dependency correction:** The first scan build used image_picker 1.2.4, which requires Dart 3.9 while the repository pins Flutter 3.32.8 / Dart 3.8.1. Downgraded to compatible image_picker 1.2.1; CI pub resolution, analysis and tests then passed.
 
 **Current iOS runner constraint:** The iOS job for run 88 is still queued with no runner assigned. Its iOS simulator build and integration have not been evaluated.
+
+
+## B4 verification update (2026-12-26, CI run 98)
+
+**Android acceptance:** Passed on commit `775537a`. CI completed Flutter analysis, all 16 Dart tests, Android debug APK build, and Android emulator integration. The emulator ran the native on-device OCR test and recognized `YOUR PDF TEST 12345`; it also completed page assembly, verified exported signature pixels (68 red pixels), and completed compression. This confirms the current Android native scan/OCR path exercised by the test.
+
+**iOS:** The iOS job is still queued without a runner. iOS compilation and Vision OCR have not been verified in this run. No cross-platform completion claim is made.
+
+**Remaining project work:** iOS CI availability; accessibility audit/fixes; Hindi localization; before/after viewer performance measurements; real-device Android/iPhone testing and store screenshots; release signing with owner-provided credentials. OCR text is not embedded into the scanned PDF and scanner auto-crop/deskew is not implemented.
