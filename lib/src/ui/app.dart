@@ -370,10 +370,10 @@ class _WorkspaceState extends State<Workspace> {
         if (recognized.trim().isNotEmpty) {
           sections.add(images.length == 1
               ? recognized.trim()
-              : 'Image ${i + 1}\\n${recognized.trim()}');
+              : 'Image ${i + 1}\n${recognized.trim()}');
         }
       }
-      return sections.join('\\n\\n');
+      return sections.join('\n\n');
     });
     if (text == null || !mounted) return;
     await showDialog<void>(
