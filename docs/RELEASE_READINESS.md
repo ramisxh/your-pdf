@@ -51,8 +51,8 @@ Confirm the bundle identifier, version/build number, privacy answers, icon, scre
 
 ## Release blockers
 
-- Native annotation/signature PDF export has not passed its cross-platform round-trip check yet.
-- Scanner and on-device OCR have not been implemented.
+- Android annotation/signature PDF export passed CI; the iOS simulator job is still queued, so cross-platform export is not closed.
+- Scanner and on-device image OCR are implemented, but no device-recognition test has passed yet. Scan output is image-only; OCR text is not embedded as a searchable layer.
 - Viewer/thumbnail performance has not been benchmarked or optimized with a bounded cache.
 - Accessibility and Hindi localization have not had a completed audit.
 - No real-device screenshots or Android/iOS signing credentials are available here.
