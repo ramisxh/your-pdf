@@ -46,10 +46,17 @@ class NativePdfEngine implements PdfEngine {
   @override
   Future<void> assemble(List<PageSpec> pages, String output) async {
     if (pages.isEmpty) throw ArgumentError('Choose at least one page.');
-    await _channel.invokeMethod<void>('assemble', {
+    final expectedMarks = pages.fold<int>(0, (count, page) => count + page.marks.length);
+    final exportedMarks = await _channel.invokeMethod<int>('assemble', {
       'pages': pages.map((p) => p.toJson()).toList(),
       'output': output,
     });
+    if (expectedMarks > 0 && exportedMarks != expectedMarks) {
+      throw PlatformException(
+        code: 'PDF_MARK_EXPORT',
+        message: 'Expected ${expectedMarks} marks in the PDF, but the native engine exported ${exportedMarks ?? 0}.',
+      );
+    }
   }
 
   @override
