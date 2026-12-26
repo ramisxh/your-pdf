@@ -75,6 +75,8 @@
 
 **Implementation:** Added typed mark data and JSON persistence, wired persistence into the editor, and added text/ink/signature overlay tools with page navigation.
 
-**Focused checks:** Store round-trip, edit, delete and page isolation tests added. CI pending.
+**Focused checks:** Store round-trip, edit, delete and page isolation tests passed in CI run 31; Flutter analysis and all Flutter tests passed.
+
+**Checks:** Android debug APK and emulator integration passed; iOS simulator build passed. The iOS native integration test is still running in CI run 31; CI run 29 hit Flutter's 12-minute timeout before any native-test output. The earlier full green CI run 23 passed the iOS integration test.
 
 **Known gap:** Current marks display and persist in Your PDF; they are not yet flattened into the exported PDF copy. That export integration is a separate required slice before this feature is complete.
