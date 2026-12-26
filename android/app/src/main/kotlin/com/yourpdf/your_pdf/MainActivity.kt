@@ -135,7 +135,9 @@ class MainActivity : FlutterActivity() {
             val canvas = Canvas(overlay)
             for (rawMark in marks) {
                 val mark = rawMark as? Map<*, *> ?: continue
-                Log.i("YourPDF", "mark kind=${mark["kind"]} points=${(mark["points"] as? List<*>)?.size ?: 0}")
+                val kind = mark["kind"] as? String
+                val pointCount = (mark["points"] as? List<*>)?.size ?: 0
+                Log.i("YourPDF", "mark kind=$kind points=$pointCount")
                 val color = (mark["color"] as? Number)?.toInt() ?: 0xff241b4b.toInt()
                 val points = (mark["points"] as? List<*>)
                     ?.mapNotNull { rawPoint ->
