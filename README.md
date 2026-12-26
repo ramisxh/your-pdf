@@ -9,7 +9,7 @@
 - Merge PDF files; reorder, duplicate, rotate and remove individual pages.
 - Extract selected pages (for example: `1, 3-5`).
 - Convert JPEG/PNG images into an A4 PDF.
-- Create image-based compressed copies and A4 copies with three quality presets.
+- Create image-based compressed copies with three quality presets or a target-size option, plus A4 copies.
 - System, light and dark appearance.
 - Original documents are preserved by export-as-copy.
 
@@ -32,7 +32,7 @@ The bootstrap script generates standard Flutter runner projects and integrates t
 
 ## What is intentionally not included
 
-This is an early mobile MVP, not a store-ready release. No advanced existing-text editing, OCR, scanner, annotations, signature, AI features, cloud sync, login, billing, web or desktop support yet. Password-protected PDFs are not supported. Page assembly may not preserve document-level metadata, interactive forms, bookmarks, or links. Compression and A4 sizing rasterize pages, so selectable text, links and form functionality are lost in the new copy. The final compressed size is not guaranteed to meet a specific target. Originals remain unchanged.
+This is an early mobile MVP, not a store-ready release. No advanced existing-text editing, OCR, scanner, annotations, signature, AI features, cloud sync, login, billing, web or desktop support yet. Password-protected PDFs are not supported. Page assembly may not preserve document-level metadata, interactive forms, bookmarks, or links. Compression and A4 sizing rasterize pages, so selectable text, links and form functionality are lost in the new copy. Target-size compression reports the actual size and whether it met the requested target. Originals remain unchanged.
 
 ## Architecture
 

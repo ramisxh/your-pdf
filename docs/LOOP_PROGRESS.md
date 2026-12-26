@@ -45,3 +45,14 @@
 **Verification needed outside repository access:** Check the owner's GitHub Actions usage/budget and repository Actions policy for a block, then rerun CI. The Android emulator disk-space fix remains unverified until a runner starts.
 
 **Eighth result (CI run 23, attempt 2):** Android and iOS runners were assigned successfully. Android `flutter analyze`, all 6 Flutter tests, debug APK build and artifact upload passed; the API 34 emulator integration test completed with 1 test passed and all native PDF stage markers (create, count, render, assemble, compress). iOS simulator debug build and native integration completed with 1 test passed and the same native stages. This closes A's acceptance criteria on CI. The repository is now public; the earlier no-runner/zero-dollar Actions block is no longer preventing jobs from starting. Physical-device testing remains outstanding.
+
+
+## B1. Target-size compression
+
+**Acceptance:** User can enter an output size target. The app tries progressively smaller on-device raster settings, saves the smallest successful copy, reports the actual result and whether the target was met, preserves the source, and cleans temporary candidates. The rasterization warning remains visible.
+
+**Implementation:** Added a tested compression service and a target-size option to the existing compression dialog. Invalid targets are rejected before processing. If no candidate reaches the target, the smallest generated copy is retained and the result clearly says the target was not met.
+
+**Focused tests added:** target met/stops early, target unattainable/keeps smallest candidate, invalid target/no candidate. Tests run: pending CI.
+
+**Risks:** Compression rasterizes pages, so the output loses selectable text, links, and forms. Native Android/iOS rendering quality and file size still require CI and physical-device review.

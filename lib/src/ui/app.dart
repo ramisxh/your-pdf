@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../data/compression.dart';
 import '../data/library.dart';
 import '../engine/pdf_engine.dart';
 import 'editor.dart';
@@ -339,33 +340,46 @@ class _WorkspaceState extends State<Workspace> {
       return;
     }
     final a4 = tool == PdfTool.resize;
-    final preset = await showDialog<int>(
+    final choice = await showDialog<_RasterChoice>(
       context: context,
       builder: (_) => _RasterDialog(a4: a4),
     );
-    if (preset == null) return;
+    if (choice == null) return;
     await _run(() async {
-      final widths = [850, 1300, 1800];
-      final qualities = [45, 68, 87];
       final result = await widget.library.create(
-        '${doc.name.replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '')} - ${a4 ? 'A4' : 'compressed'}.pdf',
+        '${doc.name.replaceFirst(RegExp(r'\\.pdf$', caseSensitive: false), '')} - ${a4 ? 'A4' : 'compressed'}.pdf',
         (output) async {
-          await _engine.rasterize(
-            doc.path,
-            output,
-            width: widths[preset],
-            quality: qualities[preset],
-            a4: a4,
-          );
+          final targetBytes = choice.targetBytes;
+          if (targetBytes != null) {
+            await compressToTarget(
+              engine: _engine,
+              input: doc.path,
+              output: output,
+              targetBytes: targetBytes,
+            );
+          } else {
+            const widths = [850, 1300, 1800];
+            const qualities = [45, 68, 87];
+            final preset = choice.preset!;
+            await _engine.rasterize(
+              doc.path,
+              output,
+              width: widths[preset],
+              quality: qualities[preset],
+              a4: a4,
+            );
+          }
           return _engine.pageCount(output);
         },
       );
       await _refresh();
-      _notice(
-        result.bytes < doc.bytes
-            ? 'Saved ${formatBytes(doc.bytes - result.bytes)} · ${result.name}'
-            : 'Created ${formatBytes(result.bytes)} copy. File was not reduced.',
-      );
+      final target = choice.targetBytes;
+      final message = target == null
+          ? (result.bytes < doc.bytes
+              ? 'Saved ${formatBytes(doc.bytes - result.bytes)} · ${result.name}'
+              : 'Created ${formatBytes(result.bytes)} copy. File was not reduced.')
+          : 'Created ${formatBytes(result.bytes)} copy; target was ${formatBytes(target)}${result.bytes <= target ? ' (met)' : ' (not met)'}. Original unchanged.';
+      _notice(message);
     });
   }
 
@@ -1048,6 +1062,12 @@ class _ExtractDialogState extends State<_ExtractDialog> {
       );
 }
 
+class _RasterChoice {
+  const _RasterChoice({this.preset, this.targetBytes});
+  final int? preset;
+  final int? targetBytes;
+}
+
 class _RasterDialog extends StatefulWidget {
   const _RasterDialog({required this.a4});
   final bool a4;
@@ -1057,35 +1077,75 @@ class _RasterDialog extends StatefulWidget {
 
 class _RasterDialogState extends State<_RasterDialog> {
   int _preset = 1;
+  bool _useTarget = false;
+  final _targetMb = TextEditingController(text: '2');
+  String? _error;
+
+  @override
+  void dispose() {
+    _targetMb.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    int? targetBytes;
+    if (_useTarget) {
+      final mb = double.tryParse(_targetMb.text.trim());
+      if (mb == null || mb < 0.1 || mb > 1024) {
+        setState(() => _error = 'Enter a target from 0.1 to 1024 MB.');
+        return;
+      }
+      targetBytes = (mb * 1024 * 1024).round();
+    }
+    Navigator.pop(
+      context,
+      _RasterChoice(preset: _useTarget ? null : _preset, targetBytes: targetBytes),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(widget.a4 ? 'Create an A4 copy' : 'Compress a copy'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'This converts pages to images. Text selection, links and form fields will be lost. Your original stays unchanged.',
-            ),
-            const SizedBox(height: 12),
-            for (final e in [
-              'Smallest file',
-              'Balanced',
-              'Higher quality',
-            ].asMap().entries)
-              RadioListTile<int>(
-                contentPadding: EdgeInsets.zero,
-                value: e.key,
-                groupValue: _preset,
-                title: Text(e.value),
-                onChanged: (v) => setState(() => _preset = v!),
-              ),
-            if (!widget.a4)
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               const Text(
-                'Final size depends on the PDF.',
-                style: TextStyle(fontSize: 12),
+                'This converts pages to images. Text selection, links and form fields will be lost. Your original stays unchanged.',
               ),
-          ],
+              const SizedBox(height: 12),
+              for (final e in [
+                'Smallest file',
+                'Balanced',
+                'Higher quality',
+              ].asMap().entries)
+                RadioListTile<int>(
+                  contentPadding: EdgeInsets.zero,
+                  value: e.key,
+                  groupValue: _preset,
+                  title: Text(e.value),
+                  onChanged: _useTarget ? null : (v) => setState(() => _preset = v!),
+                ),
+              if (!widget.a4) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Target file size'),
+                  value: _useTarget,
+                  onChanged: (value) => setState(() => _useTarget = value),
+                ),
+                if (_useTarget)
+                  TextField(
+                    controller: _targetMb,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: 'Target size (MB)',
+                      errorText: _error,
+                    ),
+                  ),
+              ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -1093,7 +1153,7 @@ class _RasterDialogState extends State<_RasterDialog> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, _preset),
+            onPressed: _submit,
             child: const Text('Create copy'),
           ),
         ],
