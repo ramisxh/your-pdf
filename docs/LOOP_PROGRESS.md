@@ -62,3 +62,6 @@
 
 
 **Second loop correction:** CI run 27 identified a malformed splice at the end of the target-compression handler after the earlier filename and test fixes. The handler and dialog are now rebuilt from the verified base app source in commit 0bfba81. The slice is still pending until analysis, tests, Android and iOS checks pass.
+
+
+**Third loop correction:** Run 28 found one remaining unsupported digit separator in the test's expected byte count. It is removed in this commit. Run 28's iOS job was still queued when Android analysis failed; the corrected run will provide a new full platform result.

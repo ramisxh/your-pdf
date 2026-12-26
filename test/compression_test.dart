@@ -43,7 +43,7 @@ void main() {
     );
 
     expect(result.targetMet, isTrue);
-    expect(result.actualBytes, 8_500);
+    expect(result.actualBytes, 8500);
     expect(engine.widths, [1800, 1500, 1250]);
     expect(await input.readAsString(), 'original');
     expect(await File(output).length(), result.actualBytes);
