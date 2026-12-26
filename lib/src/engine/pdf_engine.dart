@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show debugPrint;\nimport 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart';
 import '../data/annotations.dart';
 
 /// A source page and clockwise rotation relative to the original page.
