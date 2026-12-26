@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -123,6 +124,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun appendMarks(document: PDDocument, page: PDPage, marks: List<*>) {
+        Log.i("YourPDF", "appendMarks count=${marks.size} kinds=${marks.map { (it as? Map<*, *>)?.get(\"kind\") }}")
         val box = page.mediaBox
         val scale = min(3f, 4096f / max(box.width, box.height))
         val width = max(1, (box.width * scale).roundToInt())
@@ -176,6 +178,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+            Log.i("YourPDF", "mark layer center=${Integer.toHexString(overlay.getPixel(width / 2, height / 2))} size=${width}x${height}")
             val bytes = ByteArrayOutputStream().use { buffer ->
                 check(overlay.compress(Bitmap.CompressFormat.PNG, 100, buffer)) {
                     "Unable to encode PDF marks."
