@@ -28,8 +28,11 @@ manifest = Path('android/app/src/main/AndroidManifest.xml')
 s = manifest.read_text().replace('android:label="your_pdf"', 'android:label="Your PDF"')
 manifest.write_text(s)
 plist = Path('ios/Runner/Info.plist')
-s = plist.read_text().replace('<string>Your Pdf</string>', '<string>Your PDF</string>').replace('<string>your_pdf</string>', '<string>Your PDF</string>')\ns = s.replace('</dict>', '<key>NSCameraUsageDescription</key><string>Capture document pages to create a PDF on your device.</string><key>NSPhotoLibraryUsageDescription</key><string>Choose photos to create a PDF or recognize their text on your device.</string></dict>')
+s = plist.read_text().replace('<string>Your Pdf</string>', '<string>Your PDF</string>').replace('<string>your_pdf</string>', '<string>Your PDF</string>')
+s = s.replace('</dict>', '<key>NSCameraUsageDescription</key><string>Capture document pages to create a PDF on your device.</string><key>NSPhotoLibraryUsageDescription</key><string>Choose photos to create a PDF or recognize their text on your device.</string></dict>')
 plist.write_text(s)
+project = Path('ios/Runner.xcodeproj/project.pbxproj')
+project.write_text(project.read_text().replace('IPHONEOS_DEPLOYMENT_TARGET = 12.0;', 'IPHONEOS_DEPLOYMENT_TARGET = 13.0;'))
 PY
 python3 tool/brand_icons.py
 # Keep generated project configuration, but never add local SDK paths or keys.
