@@ -6,6 +6,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Your PDF</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Capture document pages to create a PDF on your device.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos to create a PDF or recognize their text on your device.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
