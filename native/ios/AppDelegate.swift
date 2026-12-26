@@ -139,6 +139,7 @@ import PDFKit
                           height: 26)
       let note = PDFAnnotation(bounds: bounds, forType: .freeText, withProperties: nil)
       note.contents = text
+      note.shouldPrint = true
       note.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
       note.fontColor = color
       page.addAnnotation(note)
@@ -158,6 +159,7 @@ import PDFKit
     }
     let ink = PDFAnnotation(bounds: annotationBounds, forType: .ink, withProperties: nil)
     ink.color = color
+    ink.shouldPrint = true
     let border = PDFBorder()
     border.lineWidth = 3
     ink.border = border
