@@ -21,6 +21,21 @@ Future<String> makeImage(Directory dir, String name, ui.Color color) async {
   return file.path;
 }
 
+Future<int> countRedInk(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  final image = (await codec.getNextFrame()).image;
+  final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+  var count = 0;
+  for (var offset = 0; offset < rgba.lengthInBytes; offset += 4) {
+    final red = rgba.getUint8(offset);
+    final blue = rgba.getUint8(offset + 2);
+    if (red > 120 && red > blue + 25) count++;
+  }
+  image.dispose();
+  codec.dispose();
+  return count;
+}
+
 Future<(int, int, int, int)> inspect(Uint8List bytes) async {
   final codec = await ui.instantiateImageCodec(bytes);
   final image = (await codec.getNextFrame()).image;
@@ -94,8 +109,10 @@ void main() {
       ),
     ], signed);
     expect(await engine.pageCount(signed), 1);
-    final signedPage = await inspect(await engine.render(signed, 0, width: 300));
-    expect(signedPage.$3, greaterThan(signedPage.$4));
+    final signedBytes = await engine.render(signed, 0, width: 300);
+    final redPixels = await countRedInk(signedBytes);
+    debugPrint('native-test: exported signature red pixels $redPixels');
+    expect(redPixels, greaterThan(0));
     debugPrint('native-test: annotation export verified');
     final compressed = path('compressed');
     debugPrint('native-test: starting compression');

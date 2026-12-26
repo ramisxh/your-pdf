@@ -91,3 +91,6 @@
 **Focused verification:** Added a cross-platform native round-trip integration test for a visible signature. CI pending.
 
 **Known limits:** Android visible text uses PDFBox Helvetica and may not render every Unicode script; verify Hindi text handling before claiming it. Annotations remain editable in the app sidecar; PDF exports carry visible page marks.
+
+
+**B3 loop diagnosis:** CI run 33 passed analysis, Flutter tests, both simulator builds, but Android native export did not show red ink at a single sampled point. The test is being widened to scan the rendered page for red pixels so it distinguishes a point-placement mismatch from missing exported marks. B3 remains pending.
