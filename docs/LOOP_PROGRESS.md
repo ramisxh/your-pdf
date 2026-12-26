@@ -94,3 +94,26 @@
 
 
 **B3 loop diagnosis:** CI run 33 passed analysis, Flutter tests, both simulator builds, but Android native export did not show red ink at a single sampled point. The test is being widened to scan the rendered page for red pixels so it distinguishes a point-placement mismatch from missing exported marks. B3 remains pending.
+
+
+## B3 export loop update (2026-12-26)
+
+**Failure confirmed:** CI run 46 (commit `32da936`) passed Android analysis, unit/widget tests and debug APK build, but Android emulator and iOS simulator both completed the native round-trip through assembly and reported **0 red pixels** for the exported signature. The widened pixel scan failed on both platforms, so the earlier export implementation is not accepted.
+
+**Diagnostic change:** Native Android/iOS assembly now returns the number of marks received and processed. Dart compares that with the serialized page mark count and throws a specific `PDF_MARK_EXPORT` error when they differ. This will separate a missing channel payload from a rendering/embedding issue. CI run 51 caught one Dart interpolation lint in this check; the lint was corrected in the next commit.
+
+**Current verification:** CI run 57 has passed Flutter analysis and all Flutter tests, including four thumbnail cache tests. Android debug APK build is in progress; Android emulator and iOS simulator results are still pending. The mark-count diagnostic has not yet been verified by a complete native run.
+
+## C1. Bounded thumbnail cache
+
+**Acceptance:** Avoid repeated native renders for the same source revision/page/width, invalidate when the source file changes, and keep retained image bytes under a fixed memory budget.
+
+**Implementation:** Added an LRU cache keyed by path, file size, modification time, page and render width; wired page previews through it. Images larger than the total budget are returned but not retained.
+
+**Focused tests:** Cache hit, least-recently-used eviction, oversize image rejection, and explicit invalidation. CI run 57 analysis and all Flutter tests passed with these tests. Mobile build/integration results remain pending.
+
+## D. Release material preparation
+
+**Completed:** Added a store listing draft and Android/iOS signing instructions with explicit credential boundaries in `docs/RELEASE_READINESS.md`. Corrected README status to mark annotation export as unverified and production signing as unavailable. No store assets were fabricated and no build was signed or uploaded.
+
+**Still open:** Actual screenshots need successful physical-device flows; accessibility/localization audit and implementation are not complete; production release configuration still needs private owner signing credentials and must not be distributed before explicit approval.
