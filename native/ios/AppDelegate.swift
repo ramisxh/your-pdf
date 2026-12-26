@@ -57,6 +57,7 @@ import PDFKit
       guard !specs.isEmpty else { throw failure("No pages selected.") }
       let output = PDFDocument()
       var sourceDocs: [PDFDocument] = []
+      var exportedMarkCount = 0
       for spec in specs {
         // A fresh source permits duplicates without mutating a previously inserted page.
         let source = try document(spec["path"] as! String)
@@ -67,6 +68,7 @@ import PDFKit
         print("YourPDF assemble marks count=\(exportedMarks.count)")
         for rawMark in exportedMarks {
           addMark(rawMark, to: sourcePage)
+          exportedMarkCount += 1
         }
         output.insert(sourcePage, at: output.pageCount)
       }
@@ -74,7 +76,7 @@ import PDFKit
         output.write(to: URL(fileURLWithPath: args["output"] as! String))
       }
       guard saved else { throw failure("Unable to save PDF.") }
-      return nil
+      return exportedMarkCount
     case "imagesToPdf":
       let paths = args["images"] as! [String]
       guard !paths.isEmpty else { throw failure("No images selected.") }
