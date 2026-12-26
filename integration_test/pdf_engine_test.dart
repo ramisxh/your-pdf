@@ -29,7 +29,7 @@ Future<String> makeTextImage(Directory dir) async {
   final builder = ui.ParagraphBuilder(
     ui.ParagraphStyle(textDirection: ui.TextDirection.ltr),
   )
-    ..pushStyle(const ui.TextStyle(
+    ..pushStyle(ui.TextStyle(
       color: ui.Color(0xff000000),
       fontSize: 52,
       fontWeight: ui.FontWeight.bold,
@@ -37,7 +37,7 @@ Future<String> makeTextImage(Directory dir) async {
     ..addText('YOUR PDF TEST 12345')
     ..pop();
   final paragraph = builder.build()
-    ..layout(const ui.ParagraphConstraints(width: 1000));
+    ..layout(ui.ParagraphConstraints(width: 1000));
   canvas.drawParagraph(paragraph, const ui.Offset(20, 24));
   final picture = recorder.endRecording();
   final image = await picture.toImage(1100, 130);
