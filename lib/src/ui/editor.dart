@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../data/annotations.dart';
+import '../data/thumbnail_cache.dart';
 import '../engine/pdf_engine.dart';
 
 typedef SavePages = Future<void> Function(List<PageSpec> pages, String name);
@@ -39,10 +40,15 @@ class _PagePreviewState extends State<PagePreview> {
     }
   }
 
-  void _load() => _image = widget.engine.render(
-        widget.page.path,
-        widget.page.index,
+  void _load() => _image = thumbnailCache.get(
+        path: widget.page.path,
+        page: widget.page.index,
         width: widget.width,
+        render: () => widget.engine.render(
+          widget.page.path,
+          widget.page.index,
+          width: widget.width,
+        ),
       );
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
