@@ -22,7 +22,7 @@ if not gradle.exists():
     raise SystemExit('Expected a Kotlin Gradle Flutter template. Use Flutter 3.32.8.')
 s = gradle.read_text()
 s += '\n\ndependencies {\n    implementation("com.tom-roush:pdfbox-android:2.0.27.0")\n    implementation("com.google.mlkit:text-recognition:16.0.1")\n    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")\n}\n'
-# The bundled ML Kit models require Android API 23 or newer.\ns = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
+# The bundled ML Kit models require Android API 24 or newer.\ns = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
 gradle.write_text(s)
 manifest = Path('android/app/src/main/AndroidManifest.xml')
 s = manifest.read_text().replace('android:label="your_pdf"', 'android:label="Your PDF"')
