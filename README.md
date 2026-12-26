@@ -10,6 +10,7 @@
 - Extract selected pages (for example: `1, 3-5`).
 - Convert JPEG/PNG images into an A4 PDF.
 - Create image-based compressed copies with three quality presets or a target-size option, plus A4 copies.
+- Add local text notes, ink and drawn signatures in the app; native PDF export of these marks is under cross-platform verification.
 - System, light and dark appearance.
 - Original documents are preserved by export-as-copy.
 
@@ -32,7 +33,7 @@ The bootstrap script generates standard Flutter runner projects and integrates t
 
 ## What is intentionally not included
 
-This is an early mobile MVP, not a store-ready release. No advanced existing-text editing, OCR, scanner, AI features, cloud sync, login, billing, web or desktop support yet. Annotations and signatures are saved locally and included in exported copies; editing PDF annotation objects in other apps is not synchronized back to the sidecar. Password-protected PDFs are not supported. Page assembly may not preserve document-level metadata, interactive forms, bookmarks, or links. Compression and A4 sizing rasterize pages, so selectable text, links and form functionality are lost in the new copy. Target-size compression reports the actual size and whether it met the requested target. Originals remain unchanged.
+This is an early mobile MVP, not a store-ready release. No advanced existing-text editing, OCR, scanner, AI features, cloud sync, login, billing, web or desktop support yet. Annotations and signatures are saved locally. Exporting them into PDF copies is currently under cross-platform verification; do not rely on exported marks until that check passes. Password-protected PDFs are not supported. Page assembly may not preserve document-level metadata, interactive forms, bookmarks, or links. Compression and A4 sizing rasterize pages, so selectable text, links and form functionality are lost in the new copy. Target-size compression reports the actual size and whether it met the requested target. Originals remain unchanged.
 
 ## Architecture
 
@@ -46,10 +47,8 @@ This is an early mobile MVP, not a store-ready release. No advanced existing-tex
 
 **Local checks:** Dart analysis reported no issues and all five Flutter tests passed. Both mobile runners were generated. Native builds are checked separately by GitHub Actions and require real device/simulator testing before launch, particularly complex PDFs, rotation, encrypted/corrupted documents, and bulky scans. The Android debug APK is for development, not Play Store distribution. Verify all dependencies and their license notices before distributing.
 
-## Next milestones
+## Project status
 
-1. Test on physical Android and iPhone; harden malformed/large document handling.
-2. Persist appearance settings, improve viewer and thumbnail cache, file import/merge ordering.
-3. Add annotations, signature, scanner/OCR and accurate target-size compression.
-4. Prepare store screenshots, accessibility and localization.
-5. Add optional paid AI tools after core user validation.
+The Android/iOS Flutter MVP has PDF import, reading, page operations, local annotation editing, image-to-PDF and target-size compression. The native annotation export check is currently failing on both simulator and emulator and is being debugged. Scanner/OCR, measured viewer optimization, localization/accessibility audit and signed production builds remain open. See [release preparation](docs/RELEASE_READINESS.md) and [loop progress](docs/LOOP_PROGRESS.md).
+
+Store submission is not prepared or approved. The checked-in Android release signing configuration still uses a debug key; production signing credentials are not in the repository.
