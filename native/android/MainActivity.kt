@@ -2,6 +2,9 @@ package com.yourpdf.your_pdf
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -10,7 +13,6 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
-import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -122,51 +124,76 @@ class MainActivity : FlutterActivity() {
 
     private fun appendMarks(document: PDDocument, page: PDPage, marks: List<*>) {
         val box = page.mediaBox
-        PDPageContentStream(
-            document,
-            page,
-            PDPageContentStream.AppendMode.APPEND,
-            true,
-            true
-        ).use { stream ->
+        val scale = min(3f, 4096f / max(box.width, box.height))
+        val width = max(1, (box.width * scale).roundToInt())
+        val height = max(1, (box.height * scale).roundToInt())
+        val overlay = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            overlay.eraseColor(Color.TRANSPARENT)
+            val canvas = Canvas(overlay)
             for (rawMark in marks) {
                 val mark = rawMark as? Map<*, *> ?: continue
                 val color = (mark["color"] as? Number)?.toInt() ?: 0xff241b4b.toInt()
-                val red = (color shr 16) and 0xff
-                val green = (color shr 8) and 0xff
-                val blue = color and 0xff
                 val points = (mark["points"] as? List<*>)
                     ?.mapNotNull { rawPoint ->
                         val point = rawPoint as? Map<*, *> ?: return@mapNotNull null
                         val x = (point["x"] as? Number)?.toFloat() ?: return@mapNotNull null
                         val y = (point["y"] as? Number)?.toFloat() ?: return@mapNotNull null
-                        Pair(x * box.width, (1f - y) * box.height)
+                        Pair(x.coerceIn(0f, 1f) * width, y.coerceIn(0f, 1f) * height)
                     } ?: emptyList()
                 when (mark["kind"] as? String) {
                     "text" -> {
                         val value = mark["text"] as? String ?: continue
-                        if (value.isEmpty() || points.isEmpty()) continue
-                        stream.setNonStrokingColor(red, green, blue)
-                        stream.beginText()
-                        stream.setFont(PDType1Font.HELVETICA, 14f)
-                        stream.newLineAtOffset(points.first().first, points.first().second)
-                        stream.showText(value)
-                        stream.endText()
+                        val origin = points.firstOrNull() ?: continue
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            this.color = color
+                            textSize = 16f * scale
+                            typeface = android.graphics.Typeface.create(
+                                android.graphics.Typeface.DEFAULT,
+                                android.graphics.Typeface.BOLD
+                            )
+                        }
+                        canvas.drawText(value, origin.first, origin.second + paint.textSize, paint)
                     }
                     "ink", "signature" -> {
                         if (points.isEmpty()) continue
-                        stream.setStrokingColor(red, green, blue)
-                        stream.setLineWidth(3f)
-                        stream.moveTo(points.first().first, points.first().second)
-                        if (points.size == 1) {
-                            stream.lineTo(points.first().first + 0.1f, points.first().second + 0.1f)
-                        } else {
-                            for (point in points.drop(1)) stream.lineTo(point.first, point.second)
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            this.color = color
+                            style = Paint.Style.STROKE
+                            strokeWidth = 3f * scale
+                            strokeCap = Paint.Cap.ROUND
+                            strokeJoin = Paint.Join.ROUND
                         }
-                        stream.stroke()
+                        if (points.size == 1) {
+                            canvas.drawCircle(points.first().first, points.first().second, max(1f, paint.strokeWidth / 2), paint)
+                        } else {
+                            val path = Path().apply {
+                                moveTo(points.first().first, points.first().second)
+                                for (point in points.drop(1)) lineTo(point.first, point.second)
+                            }
+                            canvas.drawPath(path, paint)
+                        }
                     }
                 }
             }
+            val bytes = ByteArrayOutputStream().use { buffer ->
+                check(overlay.compress(Bitmap.CompressFormat.PNG, 100, buffer)) {
+                    "Unable to encode PDF marks."
+                }
+                buffer.toByteArray()
+            }
+            val image = PDImageXObject.createFromByteArray(document, bytes, "page-marks")
+            PDPageContentStream(
+                document,
+                page,
+                PDPageContentStream.AppendMode.APPEND,
+                true,
+                true
+            ).use { stream ->
+                stream.drawImage(image, 0f, 0f, box.width, box.height)
+            }
+        } finally {
+            overlay.recycle()
         }
     }
 
