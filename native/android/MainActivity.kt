@@ -1,5 +1,6 @@
 package com.yourpdf.your_pdf
 
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Canvas
@@ -8,6 +9,11 @@ import android.graphics.Path
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -33,6 +39,39 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         PDFBoxResourceLoader.init(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.yourpdf/ocr")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "recognizeText") {
+                    result.notImplemented()
+                } else {
+                    worker.execute {
+                        try {
+                            val path = call.argument<String>("path")
+                                ?: throw IllegalArgumentException("Image path is missing.")
+                            val input = InputImage.fromFilePath(applicationContext, Uri.fromFile(File(path)))
+                            val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                            val devanagari = TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
+                            try {
+                                val latinText = Tasks.await(latin.process(input)).text
+                                val devanagariText = Tasks.await(devanagari.process(input)).text
+                                val combined = (latinText.lines() + devanagariText.lines())
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .distinct()
+                                    .joinToString("\\n")
+                                runOnUiThread { result.success(combined) }
+                            } finally {
+                                latin.close()
+                                devanagari.close()
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                result.error("OCR_ERROR", e.message ?: "Could not recognize this image.", null)
+                            }
+                        }
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.yourpdf/engine")
             .setMethodCallHandler { call, result ->
                 worker.execute {
