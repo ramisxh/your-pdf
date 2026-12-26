@@ -203,25 +203,7 @@ class MainActivity : FlutterActivity() {
                         }
                         canvas.drawText(value, origin.first, origin.second + paint.textSize, paint)
                     }
-                    "ink", "signature" -> {
-                        if (points.isEmpty()) continue
-                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            this.color = color
-                            style = Paint.Style.STROKE
-                            strokeWidth = 3f * scale
-                            strokeCap = Paint.Cap.ROUND
-                            strokeJoin = Paint.Join.ROUND
-                        }
-                        if (points.size == 1) {
-                            canvas.drawCircle(points.first().first, points.first().second, max(1f, paint.strokeWidth / 2), paint)
-                        } else {
-                            val path = Path().apply {
-                                moveTo(points.first().first, points.first().second)
-                                for (point in points.drop(1)) lineTo(point.first, point.second)
-                            }
-                            canvas.drawPath(path, paint)
-                        }
-                    }
+                    "ink", "signature" -> Unit
                 }
             }
             Log.i("YourPDF", "mark layer center=${Integer.toHexString(overlay.getPixel(width / 2, height / 2))} size=${width}x${height}")
@@ -241,8 +223,41 @@ class MainActivity : FlutterActivity() {
             ).use { stream ->
                 stream.drawImage(image, 0f, 0f, box.width, box.height)
             }
+            appendVectorMarks(document, page, marks)
         } finally {
             overlay.recycle()
+        }
+    }
+
+    private fun appendVectorMarks(document: PDDocument, page: PDPage, marks: List<*>) {
+        val box = page.mediaBox
+        PDPageContentStream(
+            document,
+            page,
+            PDPageContentStream.AppendMode.APPEND,
+            true,
+            true
+        ).use { stream ->
+            for (rawMark in marks) {
+                val mark = rawMark as? Map<*, *> ?: continue
+                val kind = mark["kind"] as? String
+                if (kind != "ink" && kind != "signature") continue
+                val color = (mark["color"] as? Number)?.toInt() ?: 0xff241b4b.toInt()
+                val points = (mark["points"] as? List<*>)?.mapNotNull { rawPoint ->
+                    val point = rawPoint as? Map<*, *> ?: return@mapNotNull null
+                    val x = (point["x"] as? Number)?.toFloat() ?: return@mapNotNull null
+                    val y = (point["y"] as? Number)?.toFloat() ?: return@mapNotNull null
+                    Pair(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
+                } ?: emptyList()
+                if (points.size < 2) continue
+                stream.setStrokingColor(Color.red(color), Color.green(color), Color.blue(color))
+                stream.setLineWidth(3f)
+                stream.moveTo(points.first().first * box.width, (1f - points.first().second) * box.height)
+                for (point in points.drop(1)) {
+                    stream.lineTo(point.first * box.width, (1f - point.second) * box.height)
+                }
+                stream.stroke()
+            }
         }
     }
 
