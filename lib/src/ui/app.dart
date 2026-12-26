@@ -320,9 +320,35 @@ class _WorkspaceState extends State<Workspace> {
     );
     if (source == null || !mounted) return;
     final picker = ImagePicker();
-    final images = source == ImageSource.camera
-        ? [await picker.pickImage(source: source)].whereType<XFile>().toList()
-        : await picker.pickMultiImage();
+    final images = <XFile>[];
+    if (source == ImageSource.camera) {
+      var captureAnother = true;
+      while (captureAnother && mounted) {
+        final image = await picker.pickImage(source: ImageSource.camera);
+        if (image == null) break;
+        images.add(image);
+        captureAnother = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Page captured'),
+                content: const Text('Add another page to this scan?'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Finish scan'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Add page'),
+                  ),
+                ],
+              ),
+            ) ??
+            false;
+      }
+    } else {
+      images.addAll(await picker.pickMultiImage());
+    }
     if (images.isEmpty || !mounted) return;
     await _run(() async {
       final saved = await widget.library.create('Scanned pages.pdf', (output) async {
