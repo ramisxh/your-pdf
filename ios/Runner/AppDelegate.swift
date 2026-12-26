@@ -93,6 +93,7 @@ import ImageIO
       let output = PDFDocument()
       var sourceDocs: [PDFDocument] = []
       var exportedMarkCount = 0
+      var exportedVectorCount = 0
       for spec in specs {
         // A fresh source permits duplicates without mutating a previously inserted page.
         let source = try document(spec["path"] as! String)
@@ -104,6 +105,9 @@ import ImageIO
         for rawMark in exportedMarks {
           addMark(rawMark, to: sourcePage)
           exportedMarkCount += 1
+          if let kind = rawMark["kind"] as? String, kind == "ink" || kind == "signature" {
+            exportedVectorCount += 1
+          }
         }
         output.insert(sourcePage, at: output.pageCount)
       }
@@ -111,7 +115,7 @@ import ImageIO
         output.write(to: URL(fileURLWithPath: args["output"] as! String))
       }
       guard saved else { throw failure("Unable to save PDF.") }
-      return exportedMarkCount
+      return ["marks": exportedMarkCount, "vectors": exportedVectorCount]
     case "imagesToPdf":
       let paths = args["images"] as! [String]
       guard !paths.isEmpty else { throw failure("No images selected.") }
