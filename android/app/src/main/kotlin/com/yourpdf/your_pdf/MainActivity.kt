@@ -169,6 +169,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun appendMarks(document: PDDocument, page: PDPage, marks: List<*>) {
+        if (marks.none { (it as? Map<*, *>)?.get("kind") == "text" }) return
         Log.i("YourPDF", "appendMarks count=${marks.size}")
         val box = page.mediaBox
         val scale = min(3f, 4096f / max(box.width, box.height))
