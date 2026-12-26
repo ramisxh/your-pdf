@@ -254,7 +254,7 @@ class MainActivity : FlutterActivity() {
                 } ?: emptyList()
                 if (points.size < 2) continue
                 stream.setStrokingColor(Color.red(color), Color.green(color), Color.blue(color))
-                stream.setLineWidth(3f)
+                stream.setLineWidth(6f)
                 stream.moveTo(points.first().first * box.width, (1f - points.first().second) * box.height)
                 for (point in points.drop(1)) {
                     stream.lineTo(point.first * box.width, (1f - point.second) * box.height)
