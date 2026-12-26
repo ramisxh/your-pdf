@@ -117,3 +117,20 @@
 **Completed:** Added a store listing draft and Android/iOS signing instructions with explicit credential boundaries in `docs/RELEASE_READINESS.md`. Corrected README status to mark annotation export as unverified and production signing as unavailable. No store assets were fabricated and no build was signed or uploaded.
 
 **Still open:** Actual screenshots need successful physical-device flows; accessibility/localization audit and implementation are not complete; production release configuration still needs private owner signing credentials and must not be distributed before explicit approval.
+
+
+## B3 latest loop result (CI run 88)
+
+**Android acceptance:** Passed. The native response reported 1 mark and 1 vector; the emulator rendered 68 red signature pixels and the native PDF round-trip integration test completed successfully. Flutter analysis, all Dart tests, and the Android debug APK build also passed on this commit.
+
+**iOS:** The simulator job remains queued and has not started, so cross-platform export is not closed yet. A matching iOS pass is still required.
+
+## B4. Camera scan and on-device OCR
+
+**Implementation:** Added multi-page camera capture and gallery photo selection to create a local image-based PDF. Added separate image text extraction with copy-to-clipboard. Android uses bundled ML Kit Latin and Devanagari models; iOS uses Vision. Processing stays on-device. No OCR text layer is embedded into the scanned PDF yet, and scan capture does not auto-crop or deskew.
+
+**Checks:** Flutter analysis and all Dart tests passed on CI run 81, and Android debug APK build passed. The OCR method-channel contract tests passed. Android emulator/iOS simulator integration results for this version remain pending; there is no native OCR content-recognition test yet.
+
+**Dependency correction:** The first scan build used image_picker 1.2.4, which requires Dart 3.9 while the repository pins Flutter 3.32.8 / Dart 3.8.1. Downgraded to compatible image_picker 1.2.1; CI pub resolution, analysis and tests then passed.
+
+**Current iOS runner constraint:** The iOS job for run 88 is still queued with no runner assigned. Its iOS simulator build and integration have not been evaluated.
