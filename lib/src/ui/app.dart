@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/compression.dart';
 import '../data/library.dart';
 import '../engine/pdf_engine.dart';
+import '../engine/ocr_service.dart';
 import 'editor.dart';
 import 'theme.dart';
 
@@ -91,6 +94,18 @@ enum PdfTool {
     'Turn photos into pages',
     Icons.image_outlined,
     Color(0xFFFFDCE5),
+  ),
+  scan(
+    'Scan to PDF',
+    'Capture pages with camera',
+    Icons.document_scanner_outlined,
+    Color(0xFFD5E9F5),
+  ),
+  ocr(
+    'Extract text',
+    'Recognize text on device',
+    Icons.text_snippet_outlined,
+    Color(0xFFF1E0C9),
   ),
   resize(
     'A4 resize',
@@ -284,8 +299,99 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
+  Future<void> _scan() async {
+    final source = await showDialog<ImageSource>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Scan pages'),
+        content: const Text('Capture a page with the camera or choose photos already on this device.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, ImageSource.gallery),
+            child: const Text('Choose photos'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, ImageSource.camera),
+            icon: const Icon(Icons.camera_alt_outlined),
+            label: const Text('Use camera'),
+          ),
+        ],
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picker = ImagePicker();
+    final images = source == ImageSource.camera
+        ? [await picker.pickImage(source: source)].whereType<XFile>().toList()
+        : await picker.pickMultiImage();
+    if (images.isEmpty || !mounted) return;
+    await _run(() async {
+      final saved = await widget.library.create('Scanned pages.pdf', (output) async {
+        await _engine.imagesToPdf(images.map((image) => image.path).toList(), output);
+        return _engine.pageCount(output);
+      });
+      await _refresh();
+      _notice('Saved ${saved.pages} scanned page(s) as ${saved.name}.');
+    });
+  }
+
+  Future<void> _extractText() async {
+    final images = await _pick(multiple: true, images: true);
+    if (images.isEmpty || !mounted) return;
+    final text = await _run<String>(() async {
+      final sections = <String>[];
+      for (var i = 0; i < images.length; i++) {
+        final recognized = await const OnDeviceOcr().recognizeImage(images[i].path!);
+        if (recognized.trim().isNotEmpty) {
+          sections.add(images.length == 1
+              ? recognized.trim()
+              : 'Image ${i + 1}\\n${recognized.trim()}');
+        }
+      }
+      return sections.join('\\n\\n');
+    });
+    if (text == null || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Recognized text'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              text.isEmpty ? 'No text was detected in the selected images.' : text,
+            ),
+          ),
+        ),
+        actions: [
+          if (text.isNotEmpty)
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: text));
+                if (context.mounted) Navigator.pop(context);
+                _notice('Recognized text copied.');
+              },
+              icon: const Icon(Icons.copy_outlined),
+              label: const Text('Copy text'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _tool(PdfTool tool) async {
     if (_busy) return;
+    if (tool == PdfTool.scan) {
+      await _scan();
+      return;
+    }
+    if (tool == PdfTool.ocr) {
+      await _extractText();
+      return;
+    }
     if (tool == PdfTool.images || tool == PdfTool.merge) {
       final files = await _run(
         () => _pick(multiple: true, images: tool == PdfTool.images),
