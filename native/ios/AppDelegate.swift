@@ -63,7 +63,9 @@ import PDFKit
         sourceDocs.append(source)
         let sourcePage = try page(source, spec["index"] as! Int)
         sourcePage.rotation = (sourcePage.rotation + (spec["turns"] as! Int) * 90) % 360
-        for rawMark in spec["marks"] as? [[String: Any]] ?? [] {
+        let exportedMarks = spec["marks"] as? [[String: Any]] ?? []
+        print("YourPDF assemble marks count=\(exportedMarks.count)")
+        for rawMark in exportedMarks {
           addMark(rawMark, to: sourcePage)
         }
         output.insert(sourcePage, at: output.pageCount)
@@ -165,6 +167,7 @@ import PDFKit
     ink.border = border
     ink.add(path)
     page.addAnnotation(ink)
+    print("YourPDF ink annotation points=\(points.count) print=\(ink.shouldPrint) bounds=\(ink.bounds)")
   }
 
   private func thumbnail(_ page: PDFPage, maxSize: Int) -> UIImage {
