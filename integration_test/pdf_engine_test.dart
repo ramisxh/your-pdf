@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:your_pdf/src/data/annotations.dart';
 import 'package:your_pdf/src/engine/pdf_engine.dart';
+import 'package:your_pdf/src/engine/ocr_service.dart';
 
 Future<String> makeImage(Directory dir, String name, ui.Color color) async {
   final recorder = ui.PictureRecorder();
@@ -16,6 +17,35 @@ Future<String> makeImage(Directory dir, String name, ui.Color color) async {
   final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
   final file = File('${dir.path}/$name.png');
   await file.writeAsBytes(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));
+  image.dispose();
+  picture.dispose();
+  return file.path;
+}
+
+Future<String> makeTextImage(Directory dir) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder)
+    ..drawColor(const ui.Color(0xffffffff), ui.BlendMode.src);
+  final builder = ui.ParagraphBuilder(
+    ui.ParagraphStyle(textDirection: ui.TextDirection.ltr),
+  )
+    ..pushStyle(const ui.TextStyle(
+      color: ui.Color(0xff000000),
+      fontSize: 52,
+      fontWeight: ui.FontWeight.bold,
+    ))
+    ..addText('YOUR PDF TEST 12345')
+    ..pop();
+  final paragraph = builder.build()
+    ..layout(const ui.ParagraphConstraints(width: 1000));
+  canvas.drawParagraph(paragraph, const ui.Offset(20, 24));
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(1100, 130);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  final file = File('${dir.path}/ocr-test.png');
+  await file.writeAsBytes(
+    data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+  );
   image.dispose();
   picture.dispose();
   return file.path;
@@ -56,6 +86,11 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('yourpdf-native');
     addTearDown(() => dir.delete(recursive: true));
     debugPrint('native-test: temp directory ready');
+    final textImage = await makeTextImage(dir);
+    debugPrint('native-test: starting on-device OCR');
+    final recognized = await const OnDeviceOcr().recognizeImage(textImage);
+    debugPrint('native-test: OCR recognized "$recognized"');
+    expect(recognized.toUpperCase(), contains('YOUR PDF'));
     String path(String name) => '${dir.path}/$name.pdf';
     final red = await makeImage(dir, 'red', const ui.Color(0xffff0000));
     final blue = await makeImage(dir, 'blue', const ui.Color(0xff0000ff));
