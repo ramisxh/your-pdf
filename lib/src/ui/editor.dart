@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../data/annotations.dart';
 import '../engine/pdf_engine.dart';
 
 typedef SavePages = Future<void> Function(List<PageSpec> pages, String name);
+typedef LoadMarks = Future<List<PageMark>> Function(PageSpec page);
+typedef SaveMarks = Future<void> Function(PageSpec page, List<PageMark> marks);
 
 class PagePreview extends StatefulWidget {
   const PagePreview({
@@ -75,6 +78,75 @@ class _EditorPage {
   PageSpec spec;
 }
 
+enum _MarkMode { none, ink, signature }
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter({
+    required this.marks,
+    required this.draft,
+    required this.draftColor,
+  });
+  final List<PageMark> marks;
+  final List<MarkPoint>? draft;
+  final Color draftColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final mark in marks) {
+      final color = Color(mark.color);
+      if (mark.kind == MarkKind.text && mark.points.isNotEmpty) {
+        final point = mark.points.first;
+        final painter = TextPainter(
+          text: TextSpan(
+            text: mark.text,
+            style: TextStyle(
+              color: color,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              backgroundColor: Colors.white.withValues(alpha: .75),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: size.width * .8);
+        painter.paint(canvas, Offset(point.x * size.width, point.y * size.height));
+      } else {
+        _drawPath(canvas, size, mark.points, color);
+      }
+    }
+    if (draft != null) _drawPath(canvas, size, draft!, draftColor);
+  }
+
+  void _drawPath(Canvas canvas, Size size, List<MarkPoint> points, Color color) {
+    if (points.isEmpty) return;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    if (points.length == 1) {
+      canvas.drawCircle(
+        Offset(points.single.x * size.width, points.single.y * size.height),
+        1.6,
+        paint,
+      );
+      return;
+    }
+    final path = Path()
+      ..moveTo(points.first.x * size.width, points.first.y * size.height);
+    for (final point in points.skip(1)) {
+      path.lineTo(point.x * size.width, point.y * size.height);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MarkPainter oldDelegate) =>
+      oldDelegate.marks != marks ||
+      oldDelegate.draft != draft ||
+      oldDelegate.draftColor != draftColor;
+}
+
 class PdfEditor extends StatefulWidget {
   const PdfEditor({
     super.key,
@@ -82,6 +154,8 @@ class PdfEditor extends StatefulWidget {
     required this.initial,
     required this.title,
     required this.onSave,
+    required this.loadMarks,
+    required this.saveMarks,
     this.organize = false,
     this.saveLabel = 'Save a copy',
   });
@@ -89,6 +163,8 @@ class PdfEditor extends StatefulWidget {
   final List<PageSpec> initial;
   final String title;
   final SavePages onSave;
+  final LoadMarks loadMarks;
+  final SaveMarks saveMarks;
   final bool organize;
   final String saveLabel;
   @override
@@ -102,6 +178,13 @@ class _PdfEditorState extends State<PdfEditor> {
   int _current = 0;
   bool _busy = false;
   bool _changed = false;
+  final Map<String, List<PageMark>> _marks = {};
+  _MarkMode _markMode = _MarkMode.none;
+  List<MarkPoint>? _draftPoints;
+
+  String _markKey(PageSpec spec) => '${spec.path}#${spec.index}';
+  List<PageMark> get _visibleMarks =>
+      _marks[_markKey(_pages[_current].spec)] ?? const [];
 
   @override
   void initState() {
@@ -112,6 +195,132 @@ class _PdfEditorState extends State<PdfEditor> {
     ];
     _next = _pages.length;
     _organize = widget.organize;
+    _loadCurrentMarks();
+  }
+
+  Future<void> _loadCurrentMarks() async {
+    final spec = _pages[_current].spec;
+    final key = _markKey(spec);
+    if (_marks.containsKey(key)) return;
+    try {
+      final marks = await widget.loadMarks(spec);
+      if (mounted && key == _markKey(_pages[_current].spec)) {
+        setState(() => _marks[key] = marks);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not load page marks: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _storeMarks(String key, PageSpec spec, List<PageMark> marks) async {
+    setState(() => _marks[key] = marks);
+    try {
+      await widget.saveMarks(spec, marks);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save page marks: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _addTextMark({PageMark? existing}) async {
+    final controller = TextEditingController(text: existing?.text ?? '');
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(existing == null ? 'Add text' : 'Edit text'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Text'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || text.isEmpty || !mounted) return;
+    final spec = _pages[_current].spec;
+    final key = _markKey(spec);
+    final marks = List<PageMark>.from(_marks[key] ?? const []);
+    if (existing != null) marks.removeWhere((mark) => mark.id == existing.id);
+    marks.add(PageMark(
+      id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      kind: MarkKind.text,
+      text: text,
+      color: Theme.of(context).colorScheme.primary.toARGB32(),
+      points: existing?.points ?? const [MarkPoint(.5, .5)],
+    ));
+    await _storeMarks(key, spec, marks);
+  }
+
+  void _startMark(_MarkMode mode) {
+    setState(() {
+      _markMode = mode;
+      _draftPoints = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mode == _MarkMode.signature
+          ? 'Draw your signature on the page.'
+          : 'Draw on the page. Tap the pen again to finish.')),
+    );
+  }
+
+  MarkPoint _normalized(Offset point, Size size) => MarkPoint(
+        (point.dx / size.width).clamp(0.0, 1.0),
+        (point.dy / size.height).clamp(0.0, 1.0),
+      );
+
+  void _beginStroke(DragStartDetails details, Size size) {
+    if (_markMode == _MarkMode.none) return;
+    setState(() => _draftPoints = [_normalized(details.localPosition, size)]);
+  }
+
+  void _extendStroke(DragUpdateDetails details, Size size) {
+    if (_draftPoints == null) return;
+    setState(() => _draftPoints = [...?_draftPoints, _normalized(details.localPosition, size)]);
+  }
+
+  Future<void> _finishStroke() async {
+    final points = _draftPoints;
+    if (points == null || points.isEmpty) return;
+    final spec = _pages[_current].spec;
+    final key = _markKey(spec);
+    final marks = List<PageMark>.from(_marks[key] ?? const [])
+      ..add(PageMark(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        kind: _markMode == _MarkMode.signature ? MarkKind.signature : MarkKind.ink,
+        color: Theme.of(context).colorScheme.primary.toARGB32(),
+        points: points,
+      ));
+    setState(() {
+      _draftPoints = null;
+      _markMode = _MarkMode.none;
+    });
+    await _storeMarks(key, spec, marks);
+  }
+
+  Future<void> _deleteLastMark() async {
+    if (_visibleMarks.isEmpty) return;
+    final spec = _pages[_current].spec;
+    final key = _markKey(spec);
+    final marks = List<PageMark>.from(_visibleMarks)..removeLast();
+    await _storeMarks(key, spec, marks);
   }
 
   void _remove(int i) {
@@ -216,6 +425,41 @@ class _PdfEditorState extends State<PdfEditor> {
           ),
           title: Text(widget.title, overflow: TextOverflow.ellipsis),
           actions: [
+            PopupMenuButton<String>(
+              tooltip: 'Annotate or sign',
+              enabled: !_busy,
+              icon: const Icon(Icons.draw_outlined),
+              onSelected: (action) {
+                if (action == 'text') _addTextMark();
+                if (action == 'draw') {
+                  if (_markMode == _MarkMode.ink) {
+                    _finishStroke();
+                  } else {
+                    _startMark(_MarkMode.ink);
+                  }
+                }
+                if (action == 'signature') {
+                  if (_markMode == _MarkMode.signature) {
+                    _finishStroke();
+                  } else {
+                    _startMark(_MarkMode.signature);
+                  }
+                }
+                if (action == 'edit' && _visibleMarks.isNotEmpty) {
+                  final last = _visibleMarks.last;
+                  if (last.kind == MarkKind.text) _addTextMark(existing: last);
+                }
+                if (action == 'delete') _deleteLastMark();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'text', child: Text('Add text note')),
+                PopupMenuItem(value: 'draw', child: Text('Draw annotation')),
+                PopupMenuItem(value: 'signature', child: Text('Draw signature')),
+                PopupMenuDivider(),
+                PopupMenuItem(value: 'edit', child: Text('Edit last text note')),
+                PopupMenuItem(value: 'delete', child: Text('Delete last mark')),
+              ],
+            ),
             IconButton(
               tooltip: 'Save a new PDF',
               onPressed: _busy ? null : _save,
@@ -360,28 +604,65 @@ class _PdfEditorState extends State<PdfEditor> {
                           child: Padding(
                             padding: const EdgeInsets.all(16),
                             child: Center(
-                              child: InteractiveViewer(
-                                key: ValueKey(_pages[_current].id),
-                                minScale: .8,
-                                maxScale: 5,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: .12,
-                                        ),
-                                        blurRadius: 24,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final canvasSize = Size(
+                                    constraints.maxWidth,
+                                    constraints.maxHeight,
+                                  );
+                                  return InteractiveViewer(
+                                    key: ValueKey(_pages[_current].id),
+                                    minScale: .8,
+                                    maxScale: 5,
+                                    panEnabled: _markMode == _MarkMode.none,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: .12,
+                                            ),
+                                            blurRadius: 24,
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                  child: PagePreview(
-                                    engine: widget.engine,
-                                    page: _pages[_current].spec,
-                                    width: 1400,
-                                  ),
-                                ),
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onPanStart: _markMode == _MarkMode.none
+                                            ? null
+                                            : (details) => _beginStroke(details, canvasSize),
+                                        onPanUpdate: _markMode == _MarkMode.none
+                                            ? null
+                                            : (details) => _extendStroke(details, canvasSize),
+                                        onPanEnd: _markMode == _MarkMode.none
+                                            ? null
+                                            : (_) => _finishStroke(),
+                                        child: Stack(
+                                          children: [
+                                            PagePreview(
+                                              engine: widget.engine,
+                                              page: _pages[_current].spec,
+                                              width: 1400,
+                                            ),
+                                            Positioned.fill(
+                                              child: IgnorePointer(
+                                                child: CustomPaint(
+                                                  painter: _MarkPainter(
+                                                    marks: _visibleMarks,
+                                                    draft: _draftPoints,
+                                                    draftColor: Theme.of(context)
+                                                        .colorScheme.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -392,7 +673,10 @@ class _PdfEditorState extends State<PdfEditor> {
                             IconButton(
                               tooltip: 'Previous page',
                               onPressed: _current > 0
-                                  ? () => setState(() => _current--)
+                                  ? () {
+                                      setState(() => _current--);
+                                      _loadCurrentMarks();
+                                    }
                                   : null,
                               icon: const Icon(Icons.chevron_left),
                             ),
@@ -403,7 +687,10 @@ class _PdfEditorState extends State<PdfEditor> {
                             IconButton(
                               tooltip: 'Next page',
                               onPressed: _current + 1 < _pages.length
-                                  ? () => setState(() => _current++)
+                                  ? () {
+                                      setState(() => _current++);
+                                      _loadCurrentMarks();
+                                    }
                                   : null,
                               icon: const Icon(Icons.chevron_right),
                             ),

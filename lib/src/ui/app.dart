@@ -268,6 +268,10 @@ class _WorkspaceState extends State<Workspace> {
           title: title,
           organize: organize,
           saveLabel: saveLabel,
+          loadMarks: (page) =>
+              widget.library.loadMarks(page.path, page.index),
+          saveMarks: (page, marks) =>
+              widget.library.saveMarks(page.path, page.index, marks),
           onSave: (pages, name) async {
             await widget.library.create(name, (output) async {
               await _engine.assemble(pages, output);

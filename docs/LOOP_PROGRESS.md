@@ -67,3 +67,14 @@
 
 
 **Third loop correction:** Run 28 found one remaining unsupported digit separator in the test's expected byte count. It is removed in this commit. Run 28's iOS job was still queued when Android analysis failed; the corrected run will provide a new full platform result.
+
+
+## B2. Annotation storage and editor tools
+
+**Acceptance:** Users can add text notes, draw ink, create/place a drawn signature, reopen marks, edit text notes, and delete the most recent mark. Marks are stored locally per source PDF page in a sidecar under app-private storage; originals remain unchanged.
+
+**Implementation:** Added typed mark data and JSON persistence, wired persistence into the editor, and added text/ink/signature overlay tools with page navigation.
+
+**Focused checks:** Store round-trip, edit, delete and page isolation tests added. CI pending.
+
+**Known gap:** Current marks display and persist in Your PDF; they are not yet flattened into the exported PDF copy. That export integration is a separate required slice before this feature is complete.

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
+import 'annotations.dart';
 
 class LocalDocument {
   const LocalDocument({
@@ -54,6 +55,12 @@ class LocalLibrary {
   final Directory? _providedRoot;
   Directory? _root;
   int _sequence = 0;
+  Future<List<PageMark>> loadMarks(String path, int page) async =>
+      AnnotationStore(root: await directory).load(path, page);
+
+  Future<void> saveMarks(String path, int page, List<PageMark> marks) async =>
+      AnnotationStore(root: await directory).save(path, page, marks);
+
   Future<Directory> get directory async {
     if (_root != null) return _root!;
     _root = _providedRoot ??
