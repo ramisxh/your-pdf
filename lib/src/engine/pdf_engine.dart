@@ -54,7 +54,7 @@ class NativePdfEngine implements PdfEngine {
     if (expectedMarks > 0 && exportedMarks != expectedMarks) {
       throw PlatformException(
         code: 'PDF_MARK_EXPORT',
-        message: 'Expected ${expectedMarks} marks in the PDF, but the native engine exported ${exportedMarks ?? 0}.',
+        message: 'Expected $expectedMarks marks in the PDF, but the native engine exported $exportedMarks.',
       );
     }
   }
